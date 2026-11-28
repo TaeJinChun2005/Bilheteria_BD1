@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eventos BD1 — Painel do Produtor</title>
+    <link rel="stylesheet" href="styles/global.css">
+</head>
+<body>
+    <header class="header"></header>
+    <div id="toast-container"></div>
+
+    <main class="container">
+        <div class="page-header">
+            <div>
+                <h1 class="page-title">Painel do Produtor</h1>
+                <p class="page-subtitle" id="prod-sub">Gerencie seus eventos, lotes, equipe e faturamento.</p>
+            </div>
+            <button type="button" id="btn-novo-evento" class="btn btn-primary">+ Novo evento</button>
+        </div>
+
+        <div class="tabs" id="prod-tabs">
+            <button type="button" class="tab-btn active" data-tab="eventos">Meus Eventos</button>
+            <button type="button" class="tab-btn" data-tab="faturamento">Faturamento (RF3 / RF13)</button>
+        </div>
+
+        <section id="sec-eventos"></section>
+
+        <section id="sec-faturamento" class="hidden stack">
+            <form id="form-fat-filtro" class="filter-bar">
+                <div class="field" style="width:150px;">
+                    <label for="fat-ini">De</label>
+                    <input type="date" id="fat-ini">
+                </div>
+                <div class="field" style="width:150px;">
+                    <label for="fat-fim">Até</label>
+                    <input type="date" id="fat-fim">
+                </div>
+                <div class="field grow">
+                    <label for="fat-evento">Evento</label>
+                    <select id="fat-evento"><option value="">Todos os meus eventos</option></select>
+                </div>
+                <button type="submit" class="btn btn-primary">Atualizar</button>
+            </form>
+            <div id="fat-conteudo" class="stack"></div>
+        </section>
+    </main>
+
+    <!-- Modal Novo Evento -->
+    <div id="modal-novo-evento" class="modal-overlay hidden">
+        <div class="modal-box modal-lg">
+            <div class="modal-header">
+                <h2>Novo Evento</h2>
+                <button type="button" class="btn btn-ghost btn-sm" id="ne-fechar">✕</button>
+            </div>
+            <form id="form-novo-evento">
+                <div class="modal-body stack">
+                    <div class="form-grid">
+                        <div class="field span-2">
+                            <label for="ne-titulo">Título do evento</label>
+                            <input type="text" id="ne-titulo" required>
+                        </div>
+                        <div class="field">
+                            <label for="ne-categoria">Categoria</label>
+                            <select id="ne-categoria">
+                                <option value="Balada">Balada</option>
+                                <option value="Festa">Festa</option>
+                                <option value="Show">Show</option>
+                                <option value="Festival">Festival</option>
+                                <option value="Universitária">Universitária</option>
+                                <option value="Eletrônica">Eletrônica</option>
+                                <option value="Sertanejo">Sertanejo</option>
+                                <option value="Samba">Samba</option>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label for="ne-cap">Capacidade máxima</label>
+                            <input type="number" id="ne-cap" min="1" value="200" required>
+                        </div>
+                        <div class="field">
+                            <label for="ne-data">Data</label>
+                            <input type="date" id="ne-data" required>
+                        </div>
+                        <div class="form-grid" style="gap:8px;">
+                            <div class="field">
+                                <label for="ne-ini">Início</label>
+                                <input type="time" id="ne-ini" value="22:00" required>
+                            </div>
+                            <div class="field">
+                                <label for="ne-fim">Fim</label>
+                                <input type="time" id="ne-fim" value="04:00" required>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="font-weight:600;margin-top:4px;">Localização</div>
+                    <div class="form-grid">
+                        <div class="field">
+                            <label for="ne-est">Estabelecimento</label>
+                            <input type="text" id="ne-est" placeholder="Ex: Clube Aurora" required>
+                        </div>
+                        <div class="field">
+                            <label for="ne-cep">CEP</label>
+                            <input type="text" id="ne-cep" placeholder="00000-000" required>
+                        </div>
+                        <div class="field">
+                            <label for="ne-rua">Rua</label>
+                            <input type="text" id="ne-rua" required>
+                        </div>
+                        <div class="field">
+                            <label for="ne-num">Número</label>
+                            <input type="text" id="ne-num" required>
+                        </div>
+                        <div class="field">
+                            <label for="ne-bairro">Bairro</label>
+                            <input type="text" id="ne-bairro" required>
+                        </div>
+                        <div class="form-grid" style="gap:8px;">
+                            <div class="field">
+                                <label for="ne-cidade">Cidade</label>
+                                <input type="text" id="ne-cidade" value="São Paulo" required>
+                            </div>
+                            <div class="field">
+                                <label for="ne-uf">UF</label>
+                                <input type="text" id="ne-uf" value="SP" maxlength="2" required>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row-between" style="margin-top:4px;">
+                        <span style="font-weight:600;">Lotes iniciais</span>
+                        <button type="button" class="btn btn-secondary btn-sm" id="btn-add-linha-lote">+ Adicionar lote</button>
+                    </div>
+                    <div id="ne-lotes" class="stack" style="gap:8px;"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" id="ne-cancelar">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Criar evento</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Lotes -->
+    <div id="modal-lotes" class="modal-overlay hidden">
+        <div class="modal-box modal-lg">
+            <div class="modal-header">
+                <h2 id="ml-titulo">Lotes do Evento</h2>
+                <button type="button" class="btn btn-ghost btn-sm" id="ml-fechar">✕</button>
+            </div>
+            <div class="modal-body stack" id="ml-body"></div>
+        </div>
+    </div>
+
+    <!-- Modal Equipe -->
+    <div id="modal-equipe" class="modal-overlay hidden">
+        <div class="modal-box modal-lg">
+            <div class="modal-header">
+                <h2 id="me-titulo">Equipe do Evento</h2>
+                <button type="button" class="btn btn-ghost btn-sm" id="me-fechar">✕</button>
+            </div>
+            <div class="modal-body stack" id="me-body"></div>
+        </div>
+    </div>
+
+    <!-- Modal Cancelar Evento (RF9) -->
+    <div id="modal-canc-evento" class="modal-overlay hidden">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h2>Cancelar Evento</h2>
+                <button type="button" class="btn btn-ghost btn-sm" id="ce-fechar">✕</button>
+            </div>
+            <form id="form-canc-evento">
+                <div class="modal-body stack">
+                    <div class="alert alert-danger" id="ce-aviso"></div>
+                    <div class="field">
+                        <label for="ce-motivo">Motivo do cancelamento</label>
+                        <input type="text" id="ce-motivo" placeholder="Ex: Problema estrutural no local" maxlength="255" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" id="ce-voltar">Voltar</button>
+                    <button type="submit" class="btn btn-danger-solid">Confirmar cancelamento</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="scripts/shared.js"></script>
+    <script src="scripts/produtor.js"></script>
+</body>
+</html>

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eventos BD1 — Portaria & Escala</title>
+    <link rel="stylesheet" href="styles/global.css">
+</head>
+<body>
+    <header class="header"></header>
+    <div id="toast-container"></div>
+
+    <main class="container stack" style="gap:20px;">
+        <div class="page-header" style="margin-bottom:0;">
+            <div>
+                <h1 class="page-title">Portaria & Escala</h1>
+                <p class="page-subtitle" id="port-sub">Validação de ingressos na entrada e acompanhamento das suas atuações.</p>
+            </div>
+        </div>
+
+        <section class="card stack">
+            <h2 style="font-size:16px;">Validar Ingresso na Entrada</h2>
+            <form id="form-validar" class="filter-bar" style="padding:0;border:none;margin-bottom:0;">
+                <div class="field grow">
+                    <label for="v-evento">Evento (opcional)</label>
+                    <select id="v-evento">
+                        <option value="">Qualquer evento ativo</option>
+                    </select>
+                </div>
+                <div class="field" style="width:220px;">
+                    <label for="v-codigo">Código de validação</label>
+                    <input type="text" id="v-codigo" class="mono" placeholder="Ex: A7K9P2M4X1" style="text-transform:uppercase;" required>
+                </div>
+                <button type="submit" class="btn btn-primary">Validar entrada</button>
+            </form>
+            <div id="v-resultado"></div>
+        </section>
+
+        <section class="stack" style="gap:8px;">
+            <h2 style="font-size:16px;">Últimas Validações</h2>
+            <div id="sec-validacoes"></div>
+        </section>
+
+        <section class="stack" style="gap:8px;">
+            <h2 style="font-size:16px;">Minhas Escalas de Trabalho</h2>
+            <div id="sec-escalas"></div>
+        </section>
+    </main>
+
+    <script src="scripts/shared.js"></script>
+    <script src="scripts/portaria.js"></script>
+</body>
+</html>

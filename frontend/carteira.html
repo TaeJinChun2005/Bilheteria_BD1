@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eventos BD1 — Minha Carteira</title>
+    <link rel="stylesheet" href="styles/global.css">
+</head>
+<body>
+    <header class="header"></header>
+    <div id="toast-container"></div>
+
+    <main class="container">
+        <div class="page-header">
+            <div>
+                <h1 class="page-title">Carteira Digital</h1>
+                <p class="page-subtitle">Seus ingressos ativos, histórico de acessos, transferências e pedidos.</p>
+            </div>
+            <a href="eventos.html" class="btn btn-secondary">Explorar eventos</a>
+        </div>
+
+        <div class="tabs" id="carteira-tabs">
+            <button type="button" class="tab-btn active" data-tab="ativos">Ativos (<span id="cnt-ativos">0</span>)</button>
+            <button type="button" class="tab-btn" data-tab="historico">Histórico (<span id="cnt-historico">0</span>)</button>
+            <button type="button" class="tab-btn" data-tab="enviados">Enviados (<span id="cnt-enviados">0</span>)</button>
+            <button type="button" class="tab-btn" data-tab="pedidos">Pedidos (<span id="cnt-pedidos">0</span>)</button>
+        </div>
+
+        <section id="tab-ativos" class="grid-cards"></section>
+        <section id="tab-historico" class="grid-cards hidden"></section>
+        <section id="tab-enviados" class="hidden"></section>
+        <section id="tab-pedidos" class="hidden"></section>
+    </main>
+
+    <!-- Modal Ingresso Offline / PDF (RF12) -->
+    <div id="modal-ticket" class="modal-overlay hidden">
+        <div class="modal-box">
+            <div class="modal-header no-print">
+                <h2>Ingresso Digital</h2>
+                <button type="button" class="btn btn-ghost btn-sm" id="t-fechar">✕</button>
+            </div>
+            <div class="modal-body" id="print-ticket-area"></div>
+            <div class="modal-footer no-print">
+                <button type="button" class="btn btn-secondary" id="t-baixar-html">Baixar Offline (HTML)</button>
+                <button type="button" class="btn btn-primary" id="t-imprimir">Imprimir / Salvar PDF</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Transferir (RF8) -->
+    <div id="modal-transferir" class="modal-overlay hidden">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h2>Transferir Ingresso</h2>
+                <button type="button" class="btn btn-ghost btn-sm" id="tr-fechar">✕</button>
+            </div>
+            <form id="form-transferir">
+                <div class="modal-body stack">
+                    <p class="muted" id="tr-desc"></p>
+                    <div class="field">
+                        <label for="tr-dest">E-mail ou CPF do destinatário (cliente cadastrado)</label>
+                        <input type="text" id="tr-dest" placeholder="email@exemplo.com ou 00000000000" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" id="tr-cancelar">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Confirmar transferência</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Cancelar Ingresso (RF9) -->
+    <div id="modal-cancelar" class="modal-overlay hidden">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h2>Cancelar Ingresso</h2>
+                <button type="button" class="btn btn-ghost btn-sm" id="ca-fechar">✕</button>
+            </div>
+            <form id="form-cancelar">
+                <div class="modal-body stack">
+                    <div class="alert alert-warning" id="ca-aviso"></div>
+                    <div class="field">
+                        <label for="ca-motivo">Motivo da desistência</label>
+                        <input type="text" id="ca-motivo" placeholder="Ex: Imprevisto pessoal" maxlength="255" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" id="ca-voltar">Voltar</button>
+                    <button type="submit" class="btn btn-danger-solid">Confirmar cancelamento</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="scripts/shared.js"></script>
+    <script src="scripts/carteira.js"></script>
+</body>
+</html>

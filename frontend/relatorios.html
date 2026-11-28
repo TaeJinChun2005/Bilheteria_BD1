@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eventos BD1 — Relatórios da Plataforma</title>
+    <link rel="stylesheet" href="styles/global.css">
+</head>
+<body>
+    <header class="header"></header>
+    <div id="toast-container"></div>
+
+    <main class="container">
+        <div class="page-header">
+            <div>
+                <h1 class="page-title">Relatórios Gerenciais</h1>
+                <p class="page-subtitle">Taxas da plataforma (RF10), engajamento de clientes (RF6) e bonificação de colaboradores (RF7).</p>
+            </div>
+        </div>
+
+        <form id="form-rel-filtro" class="filter-bar">
+            <div class="field" style="width:160px;">
+                <label for="r-ini">Período inicial</label>
+                <input type="date" id="r-ini">
+            </div>
+            <div class="field" style="width:160px;">
+                <label for="r-fim">Período final</label>
+                <input type="date" id="r-fim">
+            </div>
+            <div class="field hidden" id="wrap-vinculo" style="width:170px;">
+                <label for="r-vinculo">Vínculo (RF7)</label>
+                <select id="r-vinculo">
+                    <option value="">Todos</option>
+                    <option value="Voluntário">Voluntários</option>
+                    <option value="Funcionário">Funcionários</option>
+                    <option value="Promotor">Promotores</option>
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary">Aplicar</button>
+            <button type="button" id="btn-rel-limpar" class="btn btn-secondary">Limpar período</button>
+        </form>
+
+        <div class="tabs" id="rel-tabs">
+            <button type="button" class="tab-btn hidden" data-tab="taxas">Taxas da Plataforma (RF10)</button>
+            <button type="button" class="tab-btn hidden" data-tab="engajamento">Engajamento de Clientes (RF6)</button>
+            <button type="button" class="tab-btn hidden" data-tab="bonificacao">Bonificação de Equipe (RF7)</button>
+        </div>
+
+        <section id="sec-taxas" class="hidden stack"></section>
+        <section id="sec-engajamento" class="hidden stack"></section>
+        <section id="sec-bonificacao" class="hidden stack"></section>
+    </main>
+
+    <script src="scripts/shared.js"></script>
+    <script src="scripts/relatorios.js"></script>
+</body>
+</html>

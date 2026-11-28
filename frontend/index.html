@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eventos BD1 — Entrar</title>
+    <link rel="stylesheet" href="styles/global.css">
+</head>
+<body>
+    <main class="auth-wrap">
+        <div class="auth-brand">
+            <div style="display:inline-flex;align-items:center;gap:8px;">
+                <span class="brand-mark"></span>
+                <span style="font-weight:700;letter-spacing:0.05em;">EVENTOS BD1</span>
+            </div>
+            <h1 style="margin-top:10px;">Plataforma de Ingressos</h1>
+            <p>Compra, carteira digital, gestão de eventos e portaria.</p>
+        </div>
+
+        <section class="card">
+            <div class="tabs" style="margin-bottom:16px;">
+                <button type="button" class="tab-btn active" id="tab-login">Entrar</button>
+                <button type="button" class="tab-btn" id="tab-cadastro">Criar conta</button>
+            </div>
+
+            <form id="form-login" class="stack">
+                <div class="field">
+                    <label for="login-email">E-mail</label>
+                    <input type="email" id="login-email" placeholder="seu@email.com" required>
+                </div>
+                <div class="field">
+                    <label for="login-senha">Senha</label>
+                    <input type="password" id="login-senha" placeholder="••••••" required>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">Entrar</button>
+
+                <div class="demo-box">
+                    <div class="muted" style="font-size:12px;">Acessos de demonstração (senha: <span class="mono">123456</span>):</div>
+                    <div class="demo-grid">
+                        <button type="button" class="btn btn-secondary btn-sm demo-btn" data-email="cliente@demo.com">Cliente</button>
+                        <button type="button" class="btn btn-secondary btn-sm demo-btn" data-email="produtor@demo.com">Produtor</button>
+                        <button type="button" class="btn btn-secondary btn-sm demo-btn" data-email="staff@demo.com">Funcionário</button>
+                        <button type="button" class="btn btn-secondary btn-sm demo-btn" data-email="voluntario@demo.com">Voluntário</button>
+                    </div>
+                </div>
+            </form>
+
+            <form id="form-cadastro" class="stack hidden">
+                <div class="form-grid">
+                    <div class="field">
+                        <label for="cad-cpf">CPF</label>
+                        <input type="text" id="cad-cpf" placeholder="Somente números" maxlength="14" required>
+                    </div>
+                    <div class="field">
+                        <label for="cad-nasc">Nascimento</label>
+                        <input type="date" id="cad-nasc" required>
+                    </div>
+                    <div class="field span-2">
+                        <label for="cad-nome">Nome completo</label>
+                        <input type="text" id="cad-nome" required>
+                    </div>
+                    <div class="field span-2">
+                        <label for="cad-email">E-mail</label>
+                        <input type="email" id="cad-email" required>
+                    </div>
+                    <div class="field span-2">
+                        <label for="cad-senha">Senha (mínimo 4 caracteres)</label>
+                        <input type="password" id="cad-senha" minlength="4" required>
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label>Perfis de acesso</label>
+                    <div class="row-actions">
+                        <label class="checkbox-inline"><input type="checkbox" id="perf-cliente" checked> Cliente</label>
+                        <label class="checkbox-inline"><input type="checkbox" id="perf-produtor"> Produtor</label>
+                        <label class="checkbox-inline"><input type="checkbox" id="perf-equipe"> Equipe / Voluntário</label>
+                    </div>
+                </div>
+
+                <div class="field hidden" id="wrap-produtora">
+                    <label for="cad-produtora">Nome da produtora</label>
+                    <input type="text" id="cad-produtora" placeholder="Ex: Pulso Eventos">
+                </div>
+
+                <div class="field hidden" id="wrap-vinculo">
+                    <label for="cad-vinculo">Vínculo da equipe</label>
+                    <select id="cad-vinculo">
+                        <option value="Funcionário">Funcionário</option>
+                        <option value="Voluntário">Voluntário</option>
+                        <option value="Promotor">Promotor</option>
+                    </select>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-block">Criar conta e entrar</button>
+            </form>
+        </section>
+
+        <p style="text-align:center;margin-top:14px;">
+            <a href="eventos.html" class="muted" style="font-size:13px;">Explorar eventos sem login →</a>
+        </p>
+    </main>
+
+    <div id="toast-container"></div>
+    <script src="scripts/shared.js"></script>
+    <script src="scripts/login.js"></script>
+</body>
+</html>

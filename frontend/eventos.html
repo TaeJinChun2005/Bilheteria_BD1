@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eventos BD1 — Explorar Eventos</title>
+    <link rel="stylesheet" href="styles/global.css">
+</head>
+<body>
+    <header class="header"></header>
+    <div id="toast-container"></div>
+
+    <main class="container">
+        <div class="page-header">
+            <div>
+                <h1 class="page-title">Eventos</h1>
+                <p class="page-subtitle">Explore festas e eventos disponíveis com virada automática de lotes.</p>
+            </div>
+            <span class="muted tabular" id="eventos-count"></span>
+        </div>
+
+        <form id="form-filtros" class="filter-bar">
+            <div class="field grow">
+                <label for="f-titulo">Buscar</label>
+                <input type="text" id="f-titulo" placeholder="Título do evento...">
+            </div>
+            <div class="field" style="width:150px;">
+                <label for="f-categoria">Categoria</label>
+                <select id="f-categoria">
+                    <option value="">Todas</option>
+                </select>
+            </div>
+            <div class="field" style="width:140px;">
+                <label for="f-data-ini">De</label>
+                <input type="date" id="f-data-ini">
+            </div>
+            <div class="field" style="width:140px;">
+                <label for="f-data-fim">Até</label>
+                <input type="date" id="f-data-fim">
+            </div>
+            <div class="field" style="width:105px;">
+                <label for="f-preco-min">Preço mín.</label>
+                <input type="number" id="f-preco-min" min="0" step="1" placeholder="R$">
+            </div>
+            <div class="field" style="width:105px;">
+                <label for="f-preco-max">Preço máx.</label>
+                <input type="number" id="f-preco-max" min="0" step="1" placeholder="R$">
+            </div>
+            <label class="checkbox-inline">
+                <input type="checkbox" id="f-encerrados">
+                Encerrados
+            </label>
+            <div class="row-actions">
+                <button type="submit" class="btn btn-primary">Filtrar</button>
+                <button type="button" id="btn-limpar" class="btn btn-secondary">Limpar</button>
+            </div>
+        </form>
+
+        <section id="eventos-grid" class="grid-cards"></section>
+    </main>
+
+    <!-- Modal de Detalhes & Compra (RF1, RF2, RF10) -->
+    <div id="modal-evento" class="modal-overlay hidden">
+        <div class="modal-box modal-lg">
+            <div class="modal-header">
+                <h2 id="m-titulo">Evento</h2>
+                <button type="button" class="btn btn-ghost btn-sm" id="m-fechar">✕</button>
+            </div>
+            <div class="modal-body stack" id="m-body"></div>
+        </div>
+    </div>
+
+    <script src="scripts/shared.js"></script>
+    <script src="scripts/eventos.js"></script>
+</body>
+</html>
