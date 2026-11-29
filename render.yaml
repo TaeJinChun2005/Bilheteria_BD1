@@ -1,0 +1,29 @@
+# Blueprint do Render: 1 serviço web gratuito que serve frontend + API (Flask/gunicorn).
+# O banco PostgreSQL fica no Neon (gratuito); as credenciais são preenchidas no painel.
+services:
+  - type: web
+    name: bilheteria-bd1
+    runtime: python
+    plan: free
+    region: virginia
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: gunicorn --chdir backend --bind 0.0.0.0:$PORT --workers 2 --timeout 60 main:app
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.10
+      - key: SECRET_KEY
+        generateValue: true
+      - key: PGSSLMODE
+        value: require
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        value: "5432"
+      - key: DB_NAME
+        value: neondb
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false

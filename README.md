@@ -71,6 +71,16 @@ Acesse **`http://127.0.0.1:8080`** no navegador.
 
 ---
 
+> Atalho: o Flask também serve o frontend, então basta rodar o backend e abrir **`http://127.0.0.1:8000`**.
+
+### Deploy gratuito (Render + Neon)
+- **Banco:** PostgreSQL no [Neon](https://neon.tech) (free). Carregar `banco/script.sql` **uma única vez** — ele faz `DROP SCHEMA ... CASCADE` e apagaria os dados de produção se executado de novo.
+- **App:** serviço web gratuito no [Render](https://render.com) via `render.yaml` (frontend + API na mesma URL, `gunicorn`).
+- **Variáveis:** `DB_HOST`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `DB_PORT`, `PGSSLMODE=require`, `SECRET_KEY`.
+- O plano free "dorme" após 15 min sem acesso; o primeiro acesso seguinte demora ~1 min.
+
+---
+
 ## Contas de Demonstração
 
 Todos os usuários da base inicial possuem senha **`123456`**. Na tela de login há atalhos rápidos para os perfis principais:

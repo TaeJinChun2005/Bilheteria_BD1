@@ -1,7 +1,11 @@
 // scripts/shared.js
 
-const API_HOST = window.location.hostname === 'localhost' ? 'localhost' : '127.0.0.1';
-const API_BASE_URL = `http://${API_HOST}:8000`;
+// Em produção o Flask serve o frontend e a API na mesma origem => URL relativa ('').
+// No desenvolvimento com servidor estático separado (ex.: porta 8080), aponta para o Flask na 8000.
+const IS_LOCAL = ['localhost', '127.0.0.1'].includes(window.location.hostname);
+const API_BASE_URL = IS_LOCAL && window.location.port !== '8000'
+    ? `http://${window.location.hostname}:8000`
+    : '';
 
 function escapeHtml(str) {
     return String(str ?? '')
@@ -62,7 +66,7 @@ async function apiRequest(endpoint, method = 'GET', body = null) {
     try {
         response = await fetch(`${API_BASE_URL}${endpoint}`, options);
     } catch (err) {
-        showToast('Erro de conexão com o servidor backend (porta 8000).', 'error');
+        showToast('Erro de conexão com o servidor. Se o site estava parado, aguarde alguns segundos e tente de novo.', 'error');
         throw err;
     }
 
