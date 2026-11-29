@@ -20,9 +20,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     async function carregarEscalas() {
         const escalas = await window.App.getEscalas();
         const atual = selEvento.value;
-        selEvento.innerHTML = `<option value="">Qualquer evento</option>` +
-            escalas.map((e) => `<option value="${e.id_evento}">${escapeHtml(e.titulo)} (${formatDate(e.data_evento)})</option>`).join('');
-        selEvento.value = atual;
+        selEvento.innerHTML = `<option value="">Selecione um evento</option>` +
+            escalas.filter((e) => e.pode_validar).map((e) => `<option value="${e.id_evento}">${escapeHtml(e.titulo)} (${formatDate(e.data_evento)})</option>`).join('');
+        if (Array.from(selEvento.options).some((opt) => opt.value === atual)) selEvento.value = atual;
+        if (!selEvento.value && selEvento.options.length > 1) selEvento.selectedIndex = 1;
+        document.querySelector('#form-validar button[type="submit"]').disabled = selEvento.options.length === 1;
 
         const el = document.getElementById('sec-escalas');
         if (!escalas.length) {
@@ -34,7 +36,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             <div class="table-wrap">
                 <table>
                     <thead>
-                        <tr><th>Evento</th><th>Data</th><th>Cargo / Turno</th><th>Remuneração</th><th>Nota</th><th>Status</th></tr>
+                        <tr><th>Evento</th><th>Data</th><th>Cargo / Turno</th><th>Supervisor</th><th>Remuneração</th><th>Nota</th><th>Status</th></tr>
                     </thead>
                     <tbody>
                         ${escalas.map((s) => `
@@ -45,9 +47,10 @@ document.addEventListener('DOMContentLoaded', async () => {
                                 </td>
                                 <td class="tabular">${formatDate(s.data_evento)} · ${escapeHtml(s.horario_ini)}</td>
                                 <td>${escapeHtml(s.cargo)} <span class="muted">(${escapeHtml(s.turno)})</span></td>
-                                <td class="tabular">${s.salario !== null ? 'R$ ' + formatMoney(s.salario) : 'Voluntário'}</td>
+                                <td>${escapeHtml(s.supervisor || "Não registrado")}</td>
+                                <td class="tabular">${s.salario !== null ? 'R$ ' + formatMoney(s.salario) : (s.tipo_vinculo === 'Voluntário' ? 'Voluntário' : 'Não informada')}</td>
                                 <td class="tabular">${s.nota !== null ? `${s.nota} / 10` : '—'}</td>
-                                <td><span class="${badgeClass(s.status_evento)}">${escapeHtml(s.status_evento)}</span></td>
+                                <td><span class="${badgeClass(s.status_evento)}">${escapeHtml(s.status_evento)}</span> · ${escapeHtml(s.situacao)}</td>
                             </tr>
                         `).join('')}
                     </tbody>
@@ -117,5 +120,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     });
 
-    await Promise.all([carregarEscalas(), carregarValidacoes()]);
+    await carregarEscalas();
+    await carregarValidacoes();
 });

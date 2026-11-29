@@ -6,6 +6,7 @@
 
     <nav class="nav-menu" aria-label="Navegação principal">
         <ul>
+            <li><a href="dashboard.html" class="nav-link hidden" data-page="dashboard.html" data-perfis="cliente,produtor,funcionario,voluntario,promotor">Visão geral</a></li>
             <li><a href="eventos.html" class="nav-link" data-page="eventos.html">Eventos</a></li>
             <li><a href="carteira.html" class="nav-link hidden" data-page="carteira.html" data-perfis="cliente">Carteira</a></li>
             <li><a href="produtor.html" class="nav-link hidden" data-page="produtor.html" data-perfis="produtor">Produtor</a></li>
@@ -14,7 +15,10 @@
         </ul>
     </nav>
 
-    <div class="header-user" id="header-user-area">
-        <a href="index.html" class="btn btn-sm btn-primary">Entrar</a>
+    <div class="header-actions">
+        <button type="button" class="btn btn-sm btn-secondary theme-toggle" data-alternar-tema aria-label="Modo escuro" aria-pressed="false">☾ Tema escuro</button>
+        <div class="header-user" id="header-user-area">
+            <a href="index.html" class="btn btn-sm btn-primary">Entrar</a>
+        </div>
     </div>
 </div>

@@ -25,14 +25,21 @@ function formatDate(iso) {
 
 function formatDateTime(iso) {
     if (!iso) return '—';
-    const [data, hora] = String(iso).split(' ');
+    const [data, hora] = String(iso).replace('T', ' ').split(' ');
     return `${formatDate(data)}${hora ? ' às ' + hora.slice(0, 5) : ''}`;
+}
+
+function formatPeriodoEvento(evento) {
+    const inicio = `${formatDate(evento.data_evento)} às ${evento.horario_ini}`;
+    const dataFim = evento.data_fim && evento.data_fim !== evento.data_evento
+        ? `${formatDate(evento.data_fim)} às ` : '';
+    return `${inicio} até ${dataFim}${evento.horario_fim} (${evento.fuso_horario || 'America/Sao_Paulo'})`;
 }
 
 function badgeClass(status) {
     if (!status) return 'badge';
     const norm = status.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    return `badge badge-${norm}`;
+    return `badge badge-${norm.replace(/\s+/g, '-')}`;
 }
 
 function showToast(msg, type = 'success') {
@@ -40,6 +47,7 @@ function showToast(msg, type = 'success') {
     if (!container) {
         container = document.createElement('div');
         container.id = 'toast-container';
+        container.setAttribute('aria-live', 'polite');
         document.body.appendChild(container);
     }
     const toast = document.createElement('div');
@@ -49,93 +57,68 @@ function showToast(msg, type = 'success') {
     setTimeout(() => toast.remove(), 3800);
 }
 
+let operacoesPendentes = 0;
+let botoesBloqueados = [];
+
 async function apiRequest(endpoint, method = 'GET', body = null) {
-    const options = {
-        method,
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-    };
-    if (body !== null) {
-        options.body = JSON.stringify(body);
+    const escrita = method !== 'GET';
+    if (escrita && operacoesPendentes++ === 0) {
+        botoesBloqueados = Array.from(document.querySelectorAll('button[type="submit"]:not(:disabled)'));
+        botoesBloqueados.forEach((btn) => { btn.disabled = true; btn.setAttribute('aria-busy', 'true'); });
     }
-    let response;
     try {
-        response = await fetch(`${API_BASE_URL}${endpoint}`, options);
-    } catch (err) {
-        showToast('Erro de conexão com o servidor backend (porta 8000).', 'error');
-        throw err;
-    }
-
-    let data = null;
-    try {
-        data = await response.json();
-    } catch (_) {
-        data = null;
-    }
-
-    if (!response.ok) {
-        const msg = (data && data.erro) || `Erro HTTP ${response.status}`;
-        if (response.status === 401 && !window.location.pathname.endsWith('index.html')) {
-            // Sessão expirada ou ausente
-            sessionStorage.removeItem('usuario');
+        const options = {
+            method,
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+        };
+        if (body !== null) {
+            options.body = JSON.stringify(body);
         }
-        const erro = new Error(msg);
-        erro.status = response.status;
-        erro.data = data;
-        throw erro;
+        let response;
+        try {
+            response = await fetch(`${API_BASE_URL}${endpoint}`, options);
+        } catch (err) {
+            showToast('Erro de conexão com o servidor backend (porta 8000).', 'error');
+            throw err;
+        }
+
+        let data = null;
+        try {
+            data = await response.json();
+        } catch (_) {
+            data = null;
+        }
+
+        if (!response.ok) {
+            const msg = (data && data.erro) || `Erro HTTP ${response.status}`;
+            if (response.status === 401 && !window.location.pathname.endsWith('index.html')) {
+                // Sessão expirada ou ausente
+                sessionStorage.removeItem('usuario');
+            }
+            const erro = new Error(msg);
+            erro.status = response.status;
+            erro.data = data;
+            throw erro;
+        }
+        return data;
+    } finally {
+        if (escrita && --operacoesPendentes === 0) {
+            botoesBloqueados.forEach((btn) => { btn.disabled = false; btn.removeAttribute('aria-busy'); });
+            botoesBloqueados = [];
+        }
     }
-    return data;
 }
 
 function paginaPadrao(usuario) {
-    if (!usuario || !usuario.perfis) return 'eventos.html';
-    if (usuario.perfis.includes('cliente')) return 'eventos.html';
-    if (usuario.perfis.includes('produtor')) return 'produtor.html';
-    return 'portaria.html';
-}
-
-/**
- * Gera matriz visual SVG determinística para o código de validação (RF12 offline).
- */
-function gerarCodigoSvg(codigo) {
-    const str = String(codigo || '0000000000');
-    let seed = 2166136261;
-    for (let i = 0; i < str.length; i++) {
-        seed ^= str.charCodeAt(i);
-        seed = Math.imul(seed, 16777619);
-    }
-    const n = 15;
-    const cell = 6;
-    let rects = '';
-    for (let r = 0; r < n; r++) {
-        for (let c = 0; c < n; c++) {
-            const canto =
-                (r < 4 && c < 4) ||
-                (r < 4 && c >= n - 4) ||
-                (r >= n - 4 && c < 4);
-            let fill = false;
-            if (canto) {
-                const rr = r >= n - 4 ? r - (n - 4) : r;
-                const cc = c >= n - 4 ? c - (n - 4) : c;
-                fill = rr === 0 || rr === 3 || cc === 0 || cc === 3 || (rr === 1 && cc === 1) || (rr === 2 && cc === 2);
-            } else {
-                seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-                fill = (seed & 1) === 1;
-            }
-            if (fill) {
-                rects += `<rect x="${c * cell}" y="${r * cell}" width="${cell}" height="${cell}" fill="#0f172a"/>`;
-            }
-        }
-    }
-    const size = n * cell;
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges"><rect width="${size}" height="${size}" fill="#ffffff"/>${rects}</svg>`;
+    if (!usuario?.perfis?.some((p) => ['cliente', 'produtor', 'funcionario', 'voluntario', 'promotor'].includes(p))) return 'eventos.html';
+    return 'dashboard.html';
 }
 
 /**
  * Baixa arquivo HTML autocontido com os dados do ingresso para acesso offline (RF12).
  */
 function baixarIngressoOffline(ing) {
-    const svg = gerarCodigoSvg(ing.cod_validacao);
     const html = `<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -160,20 +143,19 @@ function baixarIngressoOffline(ing) {
       <span class="tag">${escapeHtml(ing.categoria)} · Lote ${ing.id_fase}</span>
     </div>
     <h1>${escapeHtml(ing.titulo)}</h1>
-    <p class="meta"><strong>Data:</strong> ${formatDate(ing.data_evento)} · ${escapeHtml(ing.horario_ini)} às ${escapeHtml(ing.horario_fim)}</p>
+    <p class="meta"><strong>Data:</strong> ${escapeHtml(formatPeriodoEvento(ing))}</p>
     <p class="meta"><strong>Local:</strong> ${escapeHtml(ing.endereco)}</p>
     <p class="meta"><strong>Organização:</strong> ${escapeHtml(ing.nome_produtora)}</p>
     <p class="meta"><strong>Titular:</strong> ${escapeHtml(ing.nome_titular)} (CPF ${escapeHtml(ing.cpf_titular)})</p>
-    <p class="meta"><strong>Valor do lote:</strong> R$ ${formatMoney(ing.preco)} · <strong>Status:</strong> ${escapeHtml(ing.status)}</p>
+    <p class="meta"><strong>Valor do ingresso:</strong> R$ ${formatMoney(ing.preco)} · <strong>Status:</strong> ${escapeHtml(ing.status)}</p>
     <div class="code-box">
       <div>
         <div style="font-size:11px;color:#64748b;font-weight:600;">CÓDIGO DE VALIDAÇÃO NA PORTARIA</div>
         <div class="code">${escapeHtml(ing.cod_validacao)}</div>
         <div style="font-size:12px;color:#64748b;">Ingresso #${ing.id_ingresso}</div>
       </div>
-      <div>${svg}</div>
     </div>
-    <p class="foot">Apresente este código na entrada do evento. Este arquivo funciona sem conexão à internet.</p>
+    <p class="foot">Apresente este código na entrada do evento. Esta cópia pode ser aberta sem internet. A portaria consulta o sistema para validar o código. Transferir ou cancelar o ingresso invalida esta cópia.</p>
   </div>
 </body>
 </html>`;
@@ -212,8 +194,9 @@ async function initPage({ requerAuth = true, perfisPermitidos = null } = {}) {
     const headerEl = document.querySelector('.header');
     if (headerEl) {
         try {
-            const html = await fetch('components/header.html').then((r) => r.text());
+            const html = await fetch('components/header.html?v=3').then((r) => r.text());
             headerEl.innerHTML = html;
+            window.Tema?.atualizar();
 
             const page = window.location.pathname.split('/').pop() || 'eventos.html';
             headerEl.querySelectorAll('.nav-link').forEach((link) => {
@@ -225,6 +208,7 @@ async function initPage({ requerAuth = true, perfisPermitidos = null } = {}) {
                 }
                 if (link.dataset.page === page) {
                     link.classList.add('active');
+                    link.setAttribute('aria-current', 'page');
                 }
             });
 
@@ -258,12 +242,12 @@ window.App = {
     formatMoney,
     formatDate,
     formatDateTime,
+    formatPeriodoEvento,
     badgeClass,
     showToast,
     apiRequest,
     initPage,
     paginaPadrao,
-    gerarCodigoSvg,
     baixarIngressoOffline,
 
     // Auth
@@ -282,6 +266,7 @@ window.App = {
     },
     getCategorias: () => apiRequest('/eventos/categorias'),
     getEvento: (id) => apiRequest(`/eventos/${id}`),
+    cotarCompra: (dados) => apiRequest('/compras/cotacao', 'POST', dados),
     comprar: (dados) => apiRequest('/comprar', 'POST', dados),
     getMeusPedidos: () => apiRequest('/meus-pedidos'),
 
@@ -332,3 +317,54 @@ window.App = {
         return apiRequest(`/relatorios/taxas?${q.toString()}`);
     },
 };
+
+
+document.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('toast-container')?.setAttribute('aria-live', 'polite');
+    const modais = Array.from(document.querySelectorAll('.modal-overlay'));
+    const focoAnterior = new WeakMap();
+    const focaveis = (modal) => Array.from(modal.querySelectorAll(
+        'button, a[href], input, select, textarea, [tabindex="0"]'
+    )).filter((el) => !el.disabled && el.getClientRects().length);
+
+    modais.forEach((modal) => {
+        const caixa = modal.querySelector('.modal-box');
+        const titulo = modal.querySelector('h2');
+        caixa.setAttribute('role', 'dialog');
+        caixa.setAttribute('aria-modal', 'true');
+        caixa.tabIndex = -1;
+        if (titulo) {
+            titulo.id ||= `${modal.id}-titulo`;
+            caixa.setAttribute('aria-labelledby', titulo.id);
+        }
+        let estavaAberto = false;
+        new MutationObserver(() => {
+            const aberto = !modal.classList.contains('hidden');
+            if (aberto === estavaAberto) return;
+            estavaAberto = aberto;
+            if (aberto) {
+                focoAnterior.set(modal, document.activeElement);
+                (focaveis(modal)[0] || caixa).focus();
+            }
+            const algumAberto = modais.some((m) => !m.classList.contains('hidden'));
+            document.querySelectorAll('main, body > header').forEach((el) => { el.inert = algumAberto; });
+            if (!aberto) focoAnterior.get(modal)?.focus();
+        }).observe(modal, { attributes: true, attributeFilter: ['class'] });
+        modal.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape') modal.classList.add('hidden');
+            if (event.key !== 'Tab') return;
+            const itens = focaveis(modal);
+            if (!itens.length) { event.preventDefault(); return; }
+            const primeiro = itens[0], ultimo = itens[itens.length - 1];
+            if (event.shiftKey && document.activeElement === primeiro) {
+                event.preventDefault(); ultimo.focus();
+            } else if (!event.shiftKey && document.activeElement === ultimo) {
+                event.preventDefault(); primeiro.focus();
+            }
+        });
+    });
+});
+
+window.addEventListener('unhandledrejection', (event) => {
+    showToast(event.reason?.message || 'Não foi possível carregar os dados. Tente novamente.', 'error');
+});

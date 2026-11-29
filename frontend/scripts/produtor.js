@@ -80,6 +80,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             categoria: document.getElementById('ne-categoria').value,
             capacidade: Number(document.getElementById('ne-cap').value),
             data_evento: document.getElementById('ne-data').value,
+            data_fim: document.getElementById('ne-data-fim').value,
+            fuso_horario: document.getElementById('ne-fuso').value,
             horario_ini: document.getElementById('ne-ini').value,
             horario_fim: document.getElementById('ne-fim').value,
             estabelecimento: document.getElementById('ne-est').value.trim(),
@@ -147,7 +149,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                                     <div class="row-actions" style="justify-content:flex-end;">
                                         <button type="button" class="btn btn-secondary btn-sm btn-lotes" data-id="${ev.id_evento}">Lotes</button>
                                         <button type="button" class="btn btn-secondary btn-sm btn-equipe" data-id="${ev.id_evento}" data-titulo="${escapeHtml(ev.titulo)}">Equipe</button>
-                                        ${ev.status === 'Ativo'
+                                        ${ev.vendas_abertas
                                             ? `<button type="button" class="btn btn-danger btn-sm btn-canc-ev" data-id="${ev.id_evento}" data-titulo="${escapeHtml(ev.titulo)}">Cancelar</button>`
                                             : ''}
                                     </div>
@@ -190,7 +192,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 </tr>
             `).join('');
 
-            const formHtml = ev.status !== 'Cancelado' ? `
+            const formHtml = ev.vendas_abertas ? `
                 <form id="form-add-lote" class="card stack" style="background:var(--bg);">
                     <div style="font-weight:600;">Adicionar novo lote</div>
                     <div class="form-grid">
@@ -252,6 +254,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     async function abrirModalEquipe(idEvento, titulo) {
         try {
             const data = await window.App.getEquipeEvento(idEvento);
+            const podeEditar = data.status_evento === 'Ativo';
+            const podeAvaliar = data.status_evento === 'Encerrado';
             document.getElementById('me-titulo').textContent = `Equipe — ${titulo}`;
 
             const linhas = data.alocados.length
@@ -261,34 +265,39 @@ document.addEventListener('DOMContentLoaded', async () => {
                             <div style="font-weight:600;">${escapeHtml(m.nome)}</div>
                             <div class="muted" style="font-size:12px;">${escapeHtml(m.tipo_vinculo)} · ${escapeHtml(m.cargo)} (${escapeHtml(m.turno)})</div>
                         </td>
-                        <td class="tabular">${m.salario !== null ? 'R$ ' + formatMoney(m.salario) : 'Voluntário'}</td>
+                        <td>${escapeHtml(m.supervisor || 'Não registrado')}<br><span class="${badgeClass(m.situacao)}">${escapeHtml(m.situacao)}</span></td>
+                        <td class="tabular">${m.salario !== null ? 'R$ ' + formatMoney(m.salario) : (m.tipo_vinculo === 'Voluntário' ? 'Voluntário' : 'Não informada')}</td>
                         <td>
                             <div class="row-actions" style="flex-wrap:nowrap;">
-                                <input type="number" class="inp-nota" data-cpf="${m.cpf_funcionario}" min="0" max="10" step="0.5"
+                                ${podeAvaliar && m.situacao !== 'Cancelado' ? `<input type="number" class="inp-nota" data-cpf="${m.cpf_funcionario}" min="0" max="10" step="0.5"
                                        value="${m.nota !== null ? m.nota : ''}" placeholder="0-10" style="width:70px;padding:5px 7px;">
-                                <button type="button" class="btn btn-secondary btn-sm btn-nota" data-cpf="${m.cpf_funcionario}">Salvar</button>
+                                <button type="button" class="btn btn-secondary btn-sm btn-nota" data-cpf="${m.cpf_funcionario}">Confirmar presença e nota</button>` : escapeHtml(m.nota ?? '—')}
                             </div>
                         </td>
                         <td class="text-right">
-                            <button type="button" class="btn btn-danger btn-sm btn-rem-eq" data-cpf="${m.cpf_funcionario}">Remover</button>
+                            ${podeEditar && m.situacao === 'Escalado' ? `<button type="button" class="btn btn-danger btn-sm btn-rem-eq" data-cpf="${m.cpf_funcionario}">Cancelar escala</button>` : '—'}
                         </td>
                     </tr>
                 `).join('')
-                : `<tr><td colspan="4" class="muted" style="text-align:center;">Nenhum colaborador alocado.</td></tr>`;
+                : `<tr><td colspan="5" class="muted" style="text-align:center;">Nenhum colaborador alocado.</td></tr>`;
 
             const optsDisp = data.disponiveis
                 .map((d) => `<option value="${d.cpf}" data-vinculo="${escapeHtml(d.tipo_vinculo)}">${escapeHtml(d.nome)} (${escapeHtml(d.tipo_vinculo)})</option>`)
                 .join('');
 
+            const supervisores = data.alocados.filter((m) => m.situacao === 'Escalado')
+                .map((m) => `<option value="${m.cpf_funcionario}">${escapeHtml(m.nome)}</option>`).join('');
+
             document.getElementById('me-body').innerHTML = `
                 <div class="table-wrap">
                     <table>
-                        <thead><tr><th>Colaborador</th><th>Remuneração</th><th>Nota (0-10)</th><th class="text-right">Ação</th></tr></thead>
+                        <thead><tr><th>Colaborador</th><th>Supervisor / situação</th><th>Remuneração</th><th>Nota (0-10)</th><th class="text-right">Ação</th></tr></thead>
                         <tbody>${linhas}</tbody>
                     </table>
                 </div>
 
-                <form id="form-alocar" class="card stack" style="background:var(--bg);">
+                <p class="muted">A participação só entra na bonificação após o término do evento e a confirmação do produtor.</p>
+                <form id="form-alocar" class="card stack ${podeEditar ? '' : 'hidden'}" style="background:var(--bg);">
                     <div style="font-weight:600;">Alocar colaborador</div>
                     <div class="form-grid">
                         <div class="field span-2">
@@ -311,6 +320,10 @@ document.addEventListener('DOMContentLoaded', async () => {
                                 <option value="Manhã">Manhã</option>
                             </select>
                         </div>
+                        <div class="field span-2">
+                            <label for="eq-supervisor">Supervisor</label>
+                            <select id="eq-supervisor"><option value="">Produtor responsável</option>${supervisores}</select>
+                        </div>
                         <div class="field span-2" id="wrap-eq-sal">
                             <label for="eq-sal">Remuneração (R$) — deixe vazio para voluntário</label>
                             <input type="number" id="eq-sal" min="0" step="0.01" placeholder="0.00">
@@ -328,6 +341,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     try {
                         const res = await window.App.avaliarMembro(idEvento, cpf, nota);
                         showToast(res.mensagem);
+                        await abrirModalEquipe(idEvento, titulo);
                     } catch (err) {
                         showToast(err.message, 'error');
                     }
@@ -359,6 +373,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 try {
                     const res = await window.App.alocarMembro(idEvento, {
                         cpf_funcionario: selFunc.value,
+                        cpf_supervisor: document.getElementById('eq-supervisor').value,
                         cargo: document.getElementById('eq-cargo').value.trim(),
                         turno: document.getElementById('eq-turno').value,
                         salario: document.getElementById('eq-sal').value || null,

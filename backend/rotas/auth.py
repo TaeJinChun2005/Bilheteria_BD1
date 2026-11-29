@@ -1,11 +1,11 @@
+from datetime import date
+
 from flask import Blueprint, jsonify, session
 
 from servicos.authDB import authDB
-from util import ErroNegocio, corpo, parse_data, somente_digitos, texto, usuario_logado
+from util import ErroNegocio, corpo, parse_data, somente_digitos, texto
 
 auth_blueprint = Blueprint("auth", __name__)
-
-VINCULOS_VALIDOS = ("Funcionário", "Voluntário", "Promotor")
 
 
 def _salvar_sessao(usuario):
@@ -58,24 +58,17 @@ def cadastro():
         raise ErroNegocio("Campo 'data de nascimento' é obrigatório.")
     email = texto(d.get("email"), "e-mail", maximo=120)
     senha = texto(d.get("senha"), "senha", maximo=120)
-    if len(senha) < 4:
-        raise ErroNegocio("A senha deve ter pelo menos 4 caracteres.")
+    if len(senha) < 8:
+        raise ErroNegocio("A senha deve ter pelo menos 8 caracteres.")
 
-    perfis = d.get("perfis") or ["cliente"]
-    perfis = [p for p in perfis if p in ("cliente", "produtor")]
-    tipo_vinculo = texto(d.get("tipo_vinculo"), "vínculo", obrigatorio=False, maximo=20)
-    if tipo_vinculo and tipo_vinculo not in VINCULOS_VALIDOS:
-        raise ErroNegocio("Tipo de vínculo inválido.")
-    if not perfis and not tipo_vinculo:
-        raise ErroNegocio("Selecione ao menos um perfil de acesso.")
-
-    nome_produtora = None
-    if "produtor" in perfis:
-        nome_produtora = texto(d.get("nome_produtora"), "nome da produtora", maximo=100)
-
-    usuario = authDB().criar_usuario(
-        cpf, nome, data_nasc, email, senha, perfis,
-        nome_produtora=nome_produtora, tipo_vinculo=tipo_vinculo,
-    )
+    if (
+        d.get("tipo_vinculo")
+        or d.get("nome_produtora")
+        or d.get("perfis", ["cliente"]) != ["cliente"]
+    ):
+        raise ErroNegocio("O cadastro público cria apenas contas de cliente.", 403)
+    if data_nasc > date.today():
+        raise ErroNegocio("A data de nascimento não pode estar no futuro.")
+    usuario = authDB().criar_usuario(cpf, nome, data_nasc, email.lower(), senha, ["cliente"])
     _salvar_sessao(usuario)
     return jsonify({"usuario": usuario, "mensagem": "Cadastro realizado com sucesso!"}), 201
