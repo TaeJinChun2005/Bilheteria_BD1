@@ -31,7 +31,7 @@ Pagamentos e reembolsos são simulados. Não há integração com cartão, PIX o
 
 Cada evento tem data e hora de início, data e hora de término e fuso horário. No cadastro, se a data final ficar vazia e a hora final for anterior ou igual à inicial, o término será no dia seguinte. Uma data final explícita permite eventos de vários dias.
 
-Vendas, transferências e desistências são permitidas antes do início. A portaria aceita códigos apenas durante o intervalo do evento e exige uma escala ativa da pessoa conectada. Um ingresso utilizado não pode ser validado novamente. A carteira mantém ingressos válidos até o término, inclusive em eventos que atravessam a meia-noite.
+Vendas são permitidas até o término do evento, inclusive enquanto ele está em andamento. Transferências e desistências são permitidas antes do início. A portaria aceita códigos apenas durante o intervalo do evento e exige uma escala ativa da pessoa conectada. Um ingresso utilizado não pode ser validado novamente. A carteira mantém ingressos válidos até o término, inclusive em eventos que atravessam a meia-noite.
 
 ## Transferências e ingresso offline
 

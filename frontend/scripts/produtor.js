@@ -192,7 +192,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 </tr>
             `).join('');
 
-            const formHtml = ev.vendas_abertas ? `
+            const formHtml = ev.antes_do_evento ? `
                 <form id="form-add-lote" class="card stack" style="background:var(--bg);">
                     <div style="font-weight:600;">Adicionar novo lote</div>
                     <div class="form-grid">

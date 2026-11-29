@@ -450,7 +450,7 @@ input[readonly] {
     color: var(--muted);
 }
 
-.badge-ativo, .badge-concluida, .badge-aprovado {
+.badge-ativo, .badge-em-andamento, .badge-concluida, .badge-aprovado {
     background: var(--success-bg);
     color: var(--success);
 }

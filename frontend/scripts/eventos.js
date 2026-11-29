@@ -37,6 +37,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             preco_min: document.getElementById('f-preco-min').value,
             preco_max: document.getElementById('f-preco-max').value,
             incluir_encerrados: document.getElementById('f-encerrados').checked ? '1' : '',
+            em_andamento: document.getElementById('f-andamento').checked ? '1' : '',
         };
         const lista = await window.App.getEventos(filtros);
         countEl.textContent = `${lista.length} evento(s)`;
@@ -69,7 +70,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                             <div class="muted tabular" style="font-size:12px;">${vagas} / ${ev.capacidade} vagas</div>
                         </div>
                         <button type="button" class="btn btn-primary btn-sm btn-detalhes" data-id="${ev.id_evento}">
-                            ${ev.status === 'Ativo' ? 'Ver lotes' : 'Detalhes'}
+                            ${ev.vendas_abertas ? 'Ver lotes' : 'Detalhes'}
                         </button>
                     </div>
                 </article>
@@ -95,7 +96,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         modalTitulo.textContent = ev.titulo;
         const ehCliente = usuario && usuario.perfis.includes('cliente');
         const vagas = Math.max(0, ev.vagas);
-        const podeComprar = ev.vendas_abertas && ev.status === 'Ativo' && ev.vigentes.length > 0 && vagas > 0;
+        const podeComprar = ev.vendas_abertas && ev.vigentes.length > 0 && vagas > 0;
 
         const linhasLotes = ev.lotes.map((l) => `
             <tr>

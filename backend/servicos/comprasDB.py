@@ -20,7 +20,8 @@ def centavos(valor):
 
 class comprasDB:
     def _planejar(self, db, evento, itens):
-        if evento["status"] != "Ativo" or not evento["antes_do_evento"]:
+        # Vendas seguem abertas até o término do evento, inclusive enquanto ele está em andamento.
+        if evento["status"] != "Ativo":
             raise ErroNegocio("As vendas deste evento estão encerradas.", 409)
         quantidades = {}
         for item in itens:

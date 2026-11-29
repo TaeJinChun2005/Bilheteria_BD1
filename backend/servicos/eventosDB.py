@@ -12,12 +12,15 @@ class eventosDB:
         preco_min=None,
         preco_max=None,
         incluir_encerrados=False,
+        em_andamento=False,
     ):
         """RF5 - Busca avançada: filtros combinados por categoria, período e faixa de preço."""
         sql = """
             SELECT e.id_evento, e.titulo, e.categoria, e.data_evento, e.horario_ini, e.horario_fim,
-                   e.endereco, e.data_fim, e.fuso_horario, e.capacidade, pr.nome_produtora, s.status,
-                   s.inicio>CURRENT_TIMESTAMP AS vendas_abertas,
+                   e.endereco, e.data_fim, e.fuso_horario, e.capacidade, pr.nome_produtora,
+                   CASE WHEN s.status = 'Ativo' AND s.inicio <= CURRENT_TIMESTAMP
+                        THEN 'Em andamento' ELSE s.status END AS status,
+                   s.status = 'Ativo' AS vendas_abertas,
                    e.capacidade - s.ingressos_emitidos AS vagas,
                    (SELECT MIN(l.preco) FROM lote l
                      WHERE l.id_evento = e.id_evento AND l.status = 'Ativo' AND l.qtd_vendida<l.qtd_total
@@ -52,7 +55,10 @@ class eventosDB:
                 preco_min if preco_min is not None else 0,
                 preco_max if preco_max is not None else 10**9,
             ]
-        if not incluir_encerrados:
+        if em_andamento:
+            # eventos que já começaram e ainda não terminaram
+            sql += " AND s.status = 'Ativo' AND s.inicio <= CURRENT_TIMESTAMP"
+        elif not incluir_encerrados:
             sql += " AND s.status = 'Ativo'"
         sql += " ORDER BY e.data_evento, e.horario_ini"
         with conectar() as db:
@@ -70,8 +76,11 @@ class eventosDB:
             evento = db.fetch_one(
                 """
                 SELECT e.id_evento, e.titulo, e.categoria, e.data_evento, e.horario_ini, e.horario_fim,
-                       e.endereco, e.data_fim, e.fuso_horario, e.capacidade, pr.nome_produtora, s.status,
-                   s.inicio>CURRENT_TIMESTAMP AS vendas_abertas,
+                       e.endereco, e.data_fim, e.fuso_horario, e.capacidade, pr.nome_produtora,
+                       CASE WHEN s.status = 'Ativo' AND s.inicio <= CURRENT_TIMESTAMP
+                            THEN 'Em andamento' ELSE s.status END AS status,
+                       s.status = 'Ativo' AS vendas_abertas,
+                       (s.status = 'Ativo' AND s.inicio > CURRENT_TIMESTAMP) AS antes_do_evento,
                        e.capacidade - s.ingressos_emitidos AS vagas
                 FROM evento e
                 JOIN produtor pr        ON pr.cpf = e.cpf_produtor
