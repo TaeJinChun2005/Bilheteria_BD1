@@ -4,7 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Eventos BD1 — Explorar Eventos</title>
-    <link rel="stylesheet" href="styles/global.css">
+    <script src="scripts/tema.js?v=3"></script>
+    <link rel="stylesheet" href="styles/global.css?v=3">
 </head>
 <body>
     <header class="header"></header>
@@ -47,6 +48,10 @@
                 <input type="number" id="f-preco-max" min="0" step="1" placeholder="R$">
             </div>
             <label class="checkbox-inline">
+                <input type="checkbox" id="f-andamento">
+                Em andamento
+            </label>
+            <label class="checkbox-inline">
                 <input type="checkbox" id="f-encerrados">
                 Encerrados
             </label>
@@ -70,7 +75,7 @@
         </div>
     </div>
 
-    <script src="scripts/shared.js"></script>
-    <script src="scripts/eventos.js"></script>
+    <script src="scripts/shared.js?v=3"></script>
+    <script src="scripts/eventos.js?v=3"></script>
 </body>
 </html>

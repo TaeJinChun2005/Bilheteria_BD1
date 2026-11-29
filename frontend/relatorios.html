@@ -3,8 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Eventos BD1 — Relatórios da Plataforma</title>
-    <link rel="stylesheet" href="styles/global.css">
+    <title>Eventos BD1 — Relatórios</title>
+    <script src="scripts/tema.js?v=3"></script>
+    <link rel="stylesheet" href="styles/global.css?v=3">
 </head>
 <body>
     <header class="header"></header>
@@ -14,7 +15,7 @@
         <div class="page-header">
             <div>
                 <h1 class="page-title">Relatórios Gerenciais</h1>
-                <p class="page-subtitle">Taxas da plataforma (RF10), engajamento de clientes (RF6) e bonificação de colaboradores (RF7).</p>
+                <p class="page-subtitle">Vendas dos seus eventos e participações confirmadas da equipe.</p>
             </div>
         </div>
 
@@ -28,7 +29,7 @@
                 <input type="date" id="r-fim">
             </div>
             <div class="field hidden" id="wrap-vinculo" style="width:170px;">
-                <label for="r-vinculo">Vínculo (RF7)</label>
+                <label for="r-vinculo">Vínculo</label>
                 <select id="r-vinculo">
                     <option value="">Todos</option>
                     <option value="Voluntário">Voluntários</option>
@@ -41,17 +42,19 @@
         </form>
 
         <div class="tabs" id="rel-tabs">
-            <button type="button" class="tab-btn hidden" data-tab="taxas">Taxas da Plataforma (RF10)</button>
-            <button type="button" class="tab-btn hidden" data-tab="engajamento">Engajamento de Clientes (RF6)</button>
-            <button type="button" class="tab-btn hidden" data-tab="bonificacao">Bonificação de Equipe (RF7)</button>
+            <button type="button" class="tab-btn hidden" data-tab="taxas">Taxas da Plataforma</button>
+            <button type="button" class="tab-btn hidden" data-tab="engajamento">Engajamento de Clientes</button>
+            <button type="button" class="tab-btn hidden" data-tab="bonificacao">Bonificação de Equipe</button>
         </div>
+
+        <p id="rel-criterio" class="muted" aria-live="polite"></p>
 
         <section id="sec-taxas" class="hidden stack"></section>
         <section id="sec-engajamento" class="hidden stack"></section>
         <section id="sec-bonificacao" class="hidden stack"></section>
     </main>
 
-    <script src="scripts/shared.js"></script>
-    <script src="scripts/relatorios.js"></script>
+    <script src="scripts/shared.js?v=3"></script>
+    <script src="scripts/relatorios.js?v=3"></script>
 </body>
 </html>

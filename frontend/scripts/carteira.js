@@ -52,7 +52,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             ? `
                 <div class="row-actions" style="border-top:1px solid var(--border);padding-top:12px;">
                     <button type="button" class="btn btn-primary btn-sm btn-offline" data-id="${ing.id_ingresso}">Offline / PDF</button>
-                    ${!ing.recebido && ing.status === 'Ativo' && ing.antes_do_evento
+                    ${['Ativo', 'Transferido'].includes(ing.status) && ing.antes_do_evento
                         ? `<button type="button" class="btn btn-secondary btn-sm btn-transf" data-id="${ing.id_ingresso}" data-titulo="${escapeHtml(ing.titulo)}">Transferir</button>`
                         : ''}
                     ${ing.antes_do_evento
@@ -71,7 +71,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     </div>
                     <h3 style="font-size:16px;font-weight:700;">${escapeHtml(ing.titulo)}</h3>
                     <div class="muted" style="font-size:13px;">
-                        <div>${formatDate(ing.data_evento)} · ${escapeHtml(ing.horario_ini)} às ${escapeHtml(ing.horario_fim)}</div>
+                        <div>${escapeHtml(window.App.formatPeriodoEvento(ing))}</div>
                         <div style="margin-top:2px;">${escapeHtml(ing.endereco)}</div>
                     </div>
                     <div class="row-between" style="background:var(--bg);padding:8px 10px;border-radius:6px;border:1px solid var(--border);">
@@ -98,7 +98,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     </div>
                     <h3 style="font-size:18px;margin-bottom:6px;">${escapeHtml(ing.titulo)}</h3>
                     <div class="muted" style="font-size:13px;">
-                        <div><strong>Data:</strong> ${formatDate(ing.data_evento)} · ${escapeHtml(ing.horario_ini)} às ${escapeHtml(ing.horario_fim)}</div>
+                        <div><strong>Data:</strong> ${escapeHtml(window.App.formatPeriodoEvento(ing))}</div>
                         <div><strong>Local:</strong> ${escapeHtml(ing.endereco)}</div>
                         <div><strong>Organização:</strong> ${escapeHtml(ing.nome_produtora)}</div>
                         <div><strong>Titular:</strong> ${escapeHtml(ing.nome_titular)} (CPF ${escapeHtml(ing.cpf_titular)})</div>
@@ -110,7 +110,6 @@ document.addEventListener('DOMContentLoaded', async () => {
                             <div class="mono" style="font-size:20px;font-weight:700;letter-spacing:0.08em;">${escapeHtml(ing.cod_validacao)}</div>
                             <div class="muted" style="font-size:12px;">Ingresso #${ing.id_ingresso}</div>
                         </div>
-                        <div>${window.App.gerarCodigoSvg(ing.cod_validacao)}</div>
                     </div>
                 </div>
             `;
@@ -141,14 +140,14 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         secoes.enviados.innerHTML = carteira.enviados.length
             ? `<div class="table-wrap"><table>
-                <thead><tr><th>#</th><th>Evento</th><th>Data</th><th>Categoria</th><th>Destinatário</th></tr></thead>
+                <thead><tr><th>#</th><th>Evento</th><th>Data</th><th>Categoria</th><th>Destinatário</th><th>Transferido em</th></tr></thead>
                 <tbody>${carteira.enviados.map((e) => `
                     <tr>
                         <td class="tabular">#${e.id_ingresso}</td>
                         <td>${escapeHtml(e.titulo)}</td>
                         <td class="tabular">${formatDate(e.data_evento)}</td>
                         <td>${escapeHtml(e.categoria)}</td>
-                        <td>${escapeHtml(e.destinatario)}</td>
+                        <td>${escapeHtml(e.destinatario)}</td><td>${e.data_horario ? formatDateTime(e.data_horario) : "Data não registrada"}</td>
                     </tr>
                 `).join('')}</tbody>
                </table></div>`
@@ -180,7 +179,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         secoes.ativos.querySelectorAll('.btn-transf').forEach((b) =>
             b.addEventListener('click', () => {
                 idAlvo = Number(b.dataset.id);
-                document.getElementById('tr-desc').textContent = `Transferir ingresso de "${b.dataset.titulo}". Cada ingresso só pode ser transferido uma vez.`;
+                document.getElementById('tr-desc').textContent = `Transferir ingresso de "${b.dataset.titulo}". O código anterior deixa de valer após a transferência.`;
                 document.getElementById('tr-dest').value = '';
                 modalTransf.classList.remove('hidden');
             })
