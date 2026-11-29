@@ -8,7 +8,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!usuario) return;
 
     const { escapeHtml, formatMoney, formatDate, formatDateTime, showToast } = window.App;
-    const podeGerencial = usuario.perfis.some((p) => p === 'produtor' || p === 'funcionario');
+    const podeGerencial = usuario.perfis.some((p) => p === 'produtor');
 
     const tabs = {
         taxas: document.querySelector('#rel-tabs [data-tab="taxas"]'),
@@ -27,6 +27,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         tabs.engajamento.classList.remove('hidden');
     }
     tabs.bonificacao.classList.remove('hidden');
+    if (!podeGerencial) {
+        tabs.bonificacao.textContent = 'Minhas participações';
+        document.querySelector('.page-subtitle').textContent = 'Consulte suas participações, avaliações e remuneração.';
+    }
 
     let abaAtual = podeGerencial ? 'taxas' : 'bonificacao';
 
@@ -34,7 +38,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         abaAtual = nome;
         Object.entries(tabs).forEach(([k, btn]) => btn.classList.toggle('active', k === nome));
         Object.entries(secs).forEach(([k, sec]) => sec.classList.toggle('hidden', k !== nome));
-        wrapVinculo.classList.toggle('hidden', nome !== 'bonificacao');
+        wrapVinculo.classList.toggle('hidden', nome !== 'bonificacao' || !podeGerencial);
+        document.getElementById('rel-criterio').textContent = nome === 'bonificacao'
+            ? 'Período pela data do evento. Apenas participações confirmadas em eventos encerrados.'
+            : 'Período pela data da compra. Valores atualizados pelos reembolsos dessas vendas.';
         carregarAbaAtual();
     }
 
@@ -51,12 +58,12 @@ document.addEventListener('DOMContentLoaded', async () => {
                 secs.taxas.innerHTML = `
                     <div class="kpi-grid">
                         <div class="kpi-card">
-                            <div class="kpi-label">Receita da Plataforma (Taxas)</div>
+                            <div class="kpi-label">Taxas retidas nas minhas vendas</div>
                             <div class="kpi-value">R$ ${formatMoney(r.receita_plataforma)}</div>
-                            <div class="kpi-sub">${r.pedidos_concluidos} pedido(s) concluído(s)</div>
+                            <div class="kpi-sub">${r.pedidos_concluidos} pedido(s) concluído(s), ${r.pedidos_parciais} com reembolso parcial</div>
                         </div>
                         <div class="kpi-card">
-                            <div class="kpi-label">Repasse Líquido (Organizações)</div>
+                            <div class="kpi-label">Repasse líquido dos meus eventos</div>
                             <div class="kpi-value">R$ ${formatMoney(r.repasse_organizacoes)}</div>
                         </div>
                         <div class="kpi-card">
@@ -116,7 +123,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     <div class="table-wrap">
                         <table>
                             <thead>
-                                <tr><th>#</th><th>Cliente</th><th>Pedidos</th><th>Ingressos</th><th>Valor Gasto</th><th>Última Compra</th></tr>
+                                <tr><th>#</th><th>Cliente</th><th>Pedidos</th><th>Ingressos</th><th>Valor líquido sem taxas</th><th>Última Compra</th></tr>
                             </thead>
                             <tbody>
                                 ${lista.map((c, idx) => `

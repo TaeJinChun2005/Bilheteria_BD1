@@ -2,7 +2,7 @@
 
 document.addEventListener('DOMContentLoaded', async () => {
     const usuario = await window.App.initPage({ requerAuth: false });
-    const { escapeHtml, formatMoney, formatDate, badgeClass, showToast } = window.App;
+    const { escapeHtml, formatMoney, badgeClass, showToast } = window.App;
 
     const grid = document.getElementById('eventos-grid');
     const countEl = document.getElementById('eventos-count');
@@ -58,7 +58,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                         </div>
                         <h3 style="font-size:16px;font-weight:700;">${escapeHtml(ev.titulo)}</h3>
                         <div class="muted" style="font-size:13px;">
-                            <div>${formatDate(ev.data_evento)} · ${escapeHtml(ev.horario_ini)} às ${escapeHtml(ev.horario_fim)}</div>
+                            <div>${escapeHtml(window.App.formatPeriodoEvento(ev))}</div>
                             <div style="margin-top:2px;">${escapeHtml(ev.endereco)}</div>
                             <div style="margin-top:2px;">Org.: ${escapeHtml(ev.nome_produtora)}</div>
                         </div>
@@ -95,7 +95,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         modalTitulo.textContent = ev.titulo;
         const ehCliente = usuario && usuario.perfis.includes('cliente');
         const vagas = Math.max(0, ev.vagas);
-        const podeComprar = ev.status === 'Ativo' && ev.vigentes.length > 0 && vagas > 0;
+        const podeComprar = ev.vendas_abertas && ev.status === 'Ativo' && ev.vigentes.length > 0 && vagas > 0;
 
         const linhasLotes = ev.lotes.map((l) => `
             <tr>
@@ -126,7 +126,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                         <div style="font-weight:600;">${escapeHtml(v.categoria)} <span class="muted" style="font-weight:400;">· Lote ${v.id_fase} vigente</span></div>
                         <div class="muted tabular" style="font-size:12.5px;">R$ ${formatMoney(v.preco)} · ${v.restantes} restante(s) neste lote</div>
                     </div>
-                    <input type="number" class="qtd-cat" data-cat="${escapeHtml(v.categoria)}" data-preco="${v.preco}"
+                    <input type="number" class="qtd-cat" data-cat="${escapeHtml(v.categoria)}" aria-label="Quantidade de ingressos: ${escapeHtml(v.categoria)}"
                            min="0" max="10" value="0" style="width:76px;text-align:center;">
                 </div>
             `).join('');
@@ -148,19 +148,21 @@ document.addEventListener('DOMContentLoaded', async () => {
                         <div class="card" style="padding:10px 12px;background:var(--bg);">
                             <div class="row-between muted" style="font-size:12.5px;">
                                 <span>Subtotal (organização)</span>
-                                <span id="res-sub" class="tabular">R$ 0,00</span>
+                                <span id="res-sub" class="tabular">—</span>
                             </div>
                             <div class="row-between muted" style="font-size:12.5px;">
                                 <span>Taxa de conveniência (10%)</span>
-                                <span id="res-taxa" class="tabular">R$ 0,00</span>
+                                <span id="res-taxa" class="tabular">—</span>
                             </div>
                             <div class="row-between" style="font-weight:700;margin-top:4px;border-top:1px solid var(--border);padding-top:4px;">
                                 <span>Total</span>
-                                <span id="res-total" class="tabular">R$ 0,00</span>
+                                <span id="res-total" class="tabular">—</span>
                             </div>
                         </div>
                     </div>
-                    <button type="submit" class="btn btn-primary btn-block">Confirmar compra</button>
+                    <div id="c-cotacao" class="muted" aria-live="polite">Consulte o total para conferir os lotes e os valores.</div>
+                    <p class="muted">Pagamento simulado para o trabalho da disciplina.</p>
+                    <button type="submit" class="btn btn-primary btn-block">Consultar total</button>
                 </form>
             `;
         }
@@ -171,7 +173,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 <span class="${badgeClass(ev.status)}">${escapeHtml(ev.status)} · ${vagas}/${ev.capacidade} vagas</span>
             </div>
             <div class="muted" style="font-size:13.5px;">
-                <div><strong>Data:</strong> ${formatDate(ev.data_evento)} · ${escapeHtml(ev.horario_ini)} às ${escapeHtml(ev.horario_fim)}</div>
+                <div><strong>Data:</strong> ${escapeHtml(window.App.formatPeriodoEvento(ev))}</div>
                 <div><strong>Local:</strong> ${escapeHtml(ev.endereco)}</div>
                 <div><strong>Produtora:</strong> ${escapeHtml(ev.nome_produtora)}</div>
             </div>
@@ -195,17 +197,18 @@ document.addEventListener('DOMContentLoaded', async () => {
         const formComprar = document.getElementById('form-comprar');
         if (formComprar) {
             const inputs = formComprar.querySelectorAll('.qtd-cat');
-            const atualizarResumo = () => {
-                let sub = 0;
-                inputs.forEach((inp) => {
-                    sub += Number(inp.value || 0) * Number(inp.dataset.preco);
-                });
-                const taxa = Math.round(sub * 0.10 * 100) / 100;
-                document.getElementById('res-sub').textContent = `R$ ${formatMoney(sub)}`;
-                document.getElementById('res-taxa').textContent = `R$ ${formatMoney(taxa)}`;
-                document.getElementById('res-total').textContent = `R$ ${formatMoney(sub + taxa)}`;
-            };
-            inputs.forEach((inp) => inp.addEventListener('input', atualizarResumo));
+            let cotacao = null;
+            let chaveCompra = null;
+            const confirmar = formComprar.querySelector('button[type="submit"]');
+            function limparCotacao() {
+                cotacao = null;
+                chaveCompra = null;
+                confirmar.textContent = 'Consultar total';
+                ['res-sub', 'res-taxa', 'res-total'].forEach((id) => document.getElementById(id).textContent = '—');
+                document.getElementById('c-cotacao').textContent = 'Consulte o total para conferir os lotes e os valores.';
+            }
+            inputs.forEach((inp) => inp.addEventListener('input', limparCotacao));
+            document.getElementById('c-metodo').addEventListener('change', limparCotacao);
 
             formComprar.addEventListener('submit', async (e) => {
                 e.preventDefault();
@@ -215,13 +218,22 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const metodo = document.getElementById('c-metodo').value;
 
                 try {
-                    const res = await window.App.comprar({ id_evento: ev.id_evento, itens, metodo });
+                    if (!cotacao) {
+                        cotacao = await window.App.cotarCompra({ id_evento: ev.id_evento, itens });
+                        chaveCompra = crypto.randomUUID();
+                        document.getElementById('res-sub').textContent = `R$ ${formatMoney(cotacao.valor_subtotal)}`;
+                        document.getElementById('res-taxa').textContent = `R$ ${formatMoney(cotacao.taxa)}`;
+                        document.getElementById('res-total').textContent = `R$ ${formatMoney(cotacao.valor_total)}`;
+                        document.getElementById('c-cotacao').innerHTML = cotacao.lotes.map((l) =>
+                            `<div>${l.quantidade} × ${escapeHtml(l.categoria)} · lote ${l.id_fase} · R$ ${formatMoney(l.preco)} cada</div>`
+                        ).join('') + '<p>Confira os valores. Cotação válida por 5 minutos; disponibilidade conferida na confirmação.</p>';
+                        confirmar.textContent = 'Confirmar compra';
+                        return;
+                    }
+                    const res = await window.App.comprar({ token: cotacao.token, chave_compra: chaveCompra, metodo });
                     showToast('Compra confirmada! Ingressos adicionados à sua carteira.');
-                    const viradaHtml = res.viradas && res.viradas.length
-                        ? `<div class="alert alert-warning" style="margin-top:8px;">Virada de lote automática: ${escapeHtml(res.viradas.join(', '))}</div>`
-                        : '';
                     const cods = res.ingressos
-                        .map((i) => `<li><strong>${escapeHtml(i.categoria)} (Lote ${i.id_fase})</strong> — Código: <span class="mono">${escapeHtml(i.cod_validacao)}</span></li>`)
+                        .map((i) => `<li><strong>${escapeHtml(i.categoria)} (Lote ${i.id_fase})</strong> — ${i.na_carteira ? `Código: <span class="mono">${escapeHtml(i.cod_validacao)}</span>` : 'Transferido para outro titular'}</li>`)
                         .join('');
                     document.getElementById('compra-resultado').innerHTML = `
                         <div class="alert alert-success">
@@ -229,16 +241,12 @@ document.addEventListener('DOMContentLoaded', async () => {
                             <ul style="margin:6px 0 6px 18px;">${cods}</ul>
                             <a href="carteira.html" class="btn btn-primary btn-sm">Abrir minha carteira</a>
                         </div>
-                        ${viradaHtml}
                     `;
                     formComprar.classList.add('hidden');
                     await carregarEventos();
                 } catch (err) {
                     showToast(err.message, 'error');
-                    if (err.status === 409) {
-                        const atualizado = await window.App.getEvento(ev.id_evento);
-                        renderModalEvento(atualizado);
-                    }
+                    if (err.status === 409) limparCotacao();
                 }
             });
         }

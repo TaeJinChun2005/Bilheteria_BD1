@@ -1,16 +1,17 @@
+import hashlib
+import json
 import secrets
 from decimal import ROUND_HALF_UP, Decimal
 
 from servicos.database.conector import conectar
+from servicos.regras import bloquear_evento
 from util import TAXA_CONVENIENCIA, ErroNegocio
 
 METODOS_PAGAMENTO = ("PIX", "Cartão de Crédito", "Cartão de Débito", "Boleto")
-MAX_POR_PEDIDO = 10
-_ALFABETO = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 
 
 def gerar_codigo():
-    return "".join(secrets.choice(_ALFABETO) for _ in range(10))
+    return "".join(secrets.choice("ABCDEFGHJKLMNPQRSTUVWXYZ23456789") for _ in range(10))
 
 
 def centavos(valor):
@@ -18,102 +19,150 @@ def centavos(valor):
 
 
 class comprasDB:
-    def comprar(self, cpf_cliente, id_evento, itens, metodo):
-        """
-        Fluxo de compra em UMA transação:
-          RF1  - valida capacidade do evento e cota do lote ANTES de registrar o pagamento;
-          RF2  - consome o lote vigente e faz a virada para a fase seguinte quando esgota
-                 (o trigger trg_virada_lote marca o lote como 'Esgotado');
-          RF10 - calcula a taxa de conveniência separada do valor repassado ao produtor.
-        """
+    def _planejar(self, db, evento, itens):
+        if evento["status"] != "Ativo" or not evento["antes_do_evento"]:
+            raise ErroNegocio("As vendas deste evento estão encerradas.", 409)
+        quantidades = {}
+        for item in itens:
+            categoria = item["categoria"]
+            quantidades[categoria] = quantidades.get(categoria, 0) + item["quantidade"]
+        total_qtd = sum(quantidades.values())
+        if not 1 <= total_qtd <= 10:
+            raise ErroNegocio("Selecione de 1 a 10 ingressos por pedido.")
+        if total_qtd > evento["capacidade"] - evento["ingressos_emitidos"]:
+            raise ErroNegocio("Não há vagas suficientes no evento.", 409)
+
+        plano = []
+        for categoria, quantidade in sorted(quantidades.items()):
+            lotes = db.fetch_all(
+                """SELECT * FROM lote WHERE id_evento=%s AND categoria=%s
+                AND status='Ativo' AND qtd_vendida<qtd_total ORDER BY id_fase""",
+                (evento["id_evento"], categoria),
+            )
+            for lote in lotes:
+                n = min(quantidade, lote["qtd_total"] - lote["qtd_vendida"])
+                if n:
+                    plano.append(
+                        {
+                            "id_lote": lote["id_lote"],
+                            "categoria": categoria,
+                            "id_fase": lote["id_fase"],
+                            "quantidade": n,
+                            "preco": str(lote["preco"]),
+                        }
+                    )
+                    quantidade -= n
+                if not quantidade:
+                    break
+            if quantidade:
+                raise ErroNegocio(f"Ingressos de {categoria} insuficientes.", 409)
+        subtotal = sum(Decimal(p["preco"]) * p["quantidade"] for p in plano)
+        taxa = centavos(subtotal * TAXA_CONVENIENCIA)
+        return {
+            "lotes": plano,
+            "valor_subtotal": str(subtotal),
+            "taxa": str(taxa),
+            "valor_total": str(subtotal + taxa),
+        }
+
+    def cotar(self, id_evento, itens):
+        with conectar() as db:
+            evento = bloquear_evento(db, id_evento)
+            return self._planejar(db, evento, itens)
+
+    def _pedido(self, db, id_pedido, cpf_cliente):
+        pedido = db.fetch_one(
+            """SELECT p.id_pedido,p.valor_subtotal,p.taxa,p.valor_total,
+            MIN(e.titulo) AS evento FROM pedido p JOIN ingresso i USING(id_pedido)
+            JOIN lote l USING(id_lote) JOIN evento e USING(id_evento)
+            WHERE p.id_pedido=%s GROUP BY p.id_pedido""",
+            (id_pedido,),
+        )
+        pedido["ingressos"] = db.fetch_all(
+            """SELECT i.id_ingresso,
+            CASE WHEN v.cpf_titular=%s THEN i.cod_validacao END AS cod_validacao,
+            v.cpf_titular=%s AS na_carteira,
+            l.categoria,l.id_fase,i.valor_unitario AS preco FROM ingresso i JOIN lote l USING(id_lote)
+            JOIN vw_ingresso_titular v ON v.id_ingresso=i.id_ingresso
+            WHERE i.id_pedido=%s ORDER BY i.id_ingresso""",
+            (cpf_cliente, cpf_cliente, id_pedido),
+        )
+        return pedido
+
+    def comprar(self, cpf_cliente, id_evento, itens, metodo, cotacao, chave):
         if metodo not in METODOS_PAGAMENTO:
             raise ErroNegocio("Método de pagamento inválido.")
-        pedidos = [(i["categoria"], int(i["quantidade"])) for i in itens if int(i.get("quantidade") or 0) > 0]
-        total_qtd = sum(q for _, q in pedidos)
-        if total_qtd == 0:
-            raise ErroNegocio("Selecione ao menos um ingresso.")
-        if total_qtd > MAX_POR_PEDIDO:
-            raise ErroNegocio(f"Limite de {MAX_POR_PEDIDO} ingressos por pedido.")
-
+        assinatura = hashlib.sha256(
+            json.dumps(
+                [id_evento, itens, metodo, cotacao], sort_keys=True, ensure_ascii=False
+            ).encode()
+        ).hexdigest()
         with conectar() as db:
-            # Bloqueia o evento: compras simultâneas do mesmo evento são serializadas
-            evento = db.fetch_one("SELECT id_evento, titulo, capacidade FROM evento WHERE id_evento = %s FOR UPDATE",
-                                  (id_evento,))
-            if not evento:
-                raise ErroNegocio("Evento não encontrado.", 404)
-            status = db.fetch_one("SELECT status, ingressos_emitidos FROM vw_evento_status WHERE id_evento = %s",
-                                  (id_evento,))
-            if status["status"] != "Ativo":
-                raise ErroNegocio(f"Vendas encerradas: evento {status['status'].lower()}.")
-
-            # RF1 - capacidade máxima do evento
-            vagas = evento["capacidade"] - status["ingressos_emitidos"]
-            if total_qtd > vagas:
-                raise ErroNegocio(f"Capacidade máxima do evento atingida. Vagas restantes: {max(vagas, 0)}.", 409)
-
-            alocados, viradas = [], []
-            for categoria, qtd in pedidos:
-                restante = qtd
-                while restante > 0:
-                    lote = db.fetch_one("""
-                        SELECT id_lote, id_fase, preco, qtd_total, qtd_vendida
-                        FROM lote
-                        WHERE id_evento = %s AND categoria = %s AND status = 'Ativo'
-                        ORDER BY id_fase
-                        LIMIT 1
-                        FOR UPDATE
-                    """, (id_evento, categoria))
-                    if not lote:
-                        # RF1 - cota esgotada: nenhum lote vigente para a categoria
-                        raise ErroNegocio(f"Ingressos '{categoria}' esgotados.", 409)
-                    n = min(restante, lote["qtd_total"] - lote["qtd_vendida"])
-                    novo = db.fetch_one(
-                        "UPDATE lote SET qtd_vendida = qtd_vendida + %s WHERE id_lote = %s RETURNING status",
-                        (n, lote["id_lote"]))
-                    if novo["status"] == "Esgotado":
-                        viradas.append(f"{categoria} - lote {lote['id_fase']}")
-                    alocados += [(lote["id_lote"], categoria, lote["id_fase"], lote["preco"])] * n
-                    restante -= n
-
-            subtotal = sum(p for *_, p in alocados)
-            taxa = centavos(subtotal * TAXA_CONVENIENCIA)
-            total = subtotal + taxa
-
-            id_pedido = db.fetch_one("""
-                INSERT INTO pedido (data_horario, valor_subtotal, taxa, valor_total, status, cpf_cliente)
-                VALUES (CURRENT_TIMESTAMP, %s, %s, %s, 'Concluída', %s)
-                RETURNING id_pedido
-            """, (subtotal, taxa, total, cpf_cliente))["id_pedido"]
-            db.execute("""
-                INSERT INTO pagamento (data_horario, metodo, status, id_pedido)
-                VALUES (CURRENT_TIMESTAMP, %s, 'Aprovado', %s)
-            """, (metodo, id_pedido))
-
-            ingressos = []
-            for id_lote, categoria, fase, preco in alocados:
-                row = db.fetch_one("""
-                    INSERT INTO ingresso (status, cod_validacao, id_lote, id_pedido)
-                    VALUES ('Ativo', %s, %s, %s)
-                    RETURNING id_ingresso, cod_validacao
-                """, (gerar_codigo(), id_lote, id_pedido))
-                ingressos.append({**row, "categoria": categoria, "id_fase": fase, "preco": preco})
-
-        return {"id_pedido": id_pedido, "evento": evento["titulo"], "valor_subtotal": subtotal,
-                "taxa": taxa, "valor_total": total, "ingressos": ingressos, "viradas": viradas}
+            db.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s,0))", ("compra:" + chave,))
+            anterior = db.fetch_one("SELECT * FROM pedido WHERE chave_compra=%s", (chave,))
+            if anterior:
+                if (
+                    anterior["cpf_cliente"] != cpf_cliente
+                    or anterior["assinatura_compra"] != assinatura
+                ):
+                    raise ErroNegocio("Esta identificação de compra já foi utilizada.", 409)
+                return self._pedido(db, anterior["id_pedido"], cpf_cliente)
+            evento = bloquear_evento(db, id_evento)
+            atual = self._planejar(db, evento, itens)
+            if atual != cotacao:
+                raise ErroNegocio(
+                    "Os lotes mudaram. Consulte o novo preço antes de confirmar.", 409
+                )
+            pedido = db.fetch_one(
+                """INSERT INTO pedido
+                (valor_subtotal,taxa,valor_total,cpf_cliente,chave_compra,assinatura_compra)
+                VALUES (%s,%s,%s,%s,%s,%s) RETURNING id_pedido""",
+                (
+                    atual["valor_subtotal"],
+                    atual["taxa"],
+                    atual["valor_total"],
+                    cpf_cliente,
+                    chave,
+                    assinatura,
+                ),
+            )
+            id_pedido = pedido["id_pedido"]
+            db.execute(
+                "INSERT INTO pagamento (metodo,id_pedido) VALUES (%s,%s)", (metodo, id_pedido)
+            )
+            acumulado = Decimal("0")
+            taxa_anterior = Decimal("0")
+            for lote in atual["lotes"]:
+                db.execute(
+                    "UPDATE lote SET qtd_vendida=qtd_vendida+%s WHERE id_lote=%s",
+                    (lote["quantidade"], lote["id_lote"]),
+                )
+                for _ in range(lote["quantidade"]):
+                    preco = Decimal(lote["preco"])
+                    acumulado += preco
+                    taxa_acumulada = centavos(acumulado * TAXA_CONVENIENCIA)
+                    db.execute(
+                        """INSERT INTO ingresso (cod_validacao,id_lote,id_pedido,valor_unitario,taxa)
+                        VALUES (%s,%s,%s,%s,%s)""",
+                        (
+                            gerar_codigo(),
+                            lote["id_lote"],
+                            id_pedido,
+                            preco,
+                            taxa_acumulada - taxa_anterior,
+                        ),
+                    )
+                    taxa_anterior = taxa_acumulada
+            return self._pedido(db, id_pedido, cpf_cliente)
 
     def meus_pedidos(self, cpf):
         with conectar() as db:
-            return db.fetch_all("""
-                SELECT p.id_pedido, p.data_horario, p.valor_subtotal, p.taxa, p.valor_total, p.status,
-                       pg.metodo, pg.status AS status_pagamento,
-                       COUNT(i.id_ingresso) AS qtd_ingressos,
-                       MIN(e.titulo) AS evento
-                FROM pedido p
-                LEFT JOIN pagamento pg ON pg.id_pedido = p.id_pedido
-                LEFT JOIN ingresso i   ON i.id_pedido = p.id_pedido
-                LEFT JOIN lote l       ON l.id_lote = i.id_lote
-                LEFT JOIN evento e     ON e.id_evento = l.id_evento
-                WHERE p.cpf_cliente = %s
-                GROUP BY p.id_pedido, pg.metodo, pg.status
-                ORDER BY p.data_horario DESC
-            """, (cpf,))
+            return db.fetch_all(
+                """SELECT p.id_pedido,p.data_horario,p.valor_subtotal,p.taxa,p.valor_total,p.status,
+                pg.metodo,pg.status AS status_pagamento,COUNT(i.id_ingresso) AS qtd_ingressos,
+                MIN(e.titulo) AS evento
+                FROM pedido p LEFT JOIN pagamento pg USING(id_pedido) LEFT JOIN ingresso i USING(id_pedido)
+                LEFT JOIN lote l USING(id_lote) LEFT JOIN evento e USING(id_evento)
+                WHERE p.cpf_cliente=%s GROUP BY p.id_pedido,pg.metodo,pg.status ORDER BY p.data_horario DESC""",
+                (cpf,),
+            )

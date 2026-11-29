@@ -16,7 +16,7 @@ def minhas_escalas():
 @requer_perfil(*EQUIPE)
 def listar_validacoes():
     id_evento = inteiro(request.args.get("id_evento"), "id_evento", minimo=1, obrigatorio=False)
-    return jsonify(portariaDB().ultimas_validacoes(id_evento=id_evento)), 200
+    return jsonify(portariaDB().ultimas_validacoes(session["cpf"], id_evento=id_evento)), 200
 
 
 @portaria_blueprint.route("/portaria/validar", methods=["POST"])
@@ -24,5 +24,5 @@ def listar_validacoes():
 def validar():
     d = corpo()
     codigo = texto(d.get("codigo"), "código de validação", maximo=20)
-    id_evento = inteiro(d.get("id_evento"), "id_evento", minimo=1, obrigatorio=False)
-    return jsonify(portariaDB().validar_ingresso(codigo, id_evento=id_evento)), 200
+    id_evento = inteiro(d.get("id_evento"), "id_evento", minimo=1)
+    return jsonify(portariaDB().validar_ingresso(session["cpf"], codigo, id_evento=id_evento)), 200

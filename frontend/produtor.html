@@ -4,7 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Eventos BD1 — Painel do Produtor</title>
-    <link rel="stylesheet" href="styles/global.css">
+    <script src="scripts/tema.js?v=3"></script>
+    <link rel="stylesheet" href="styles/global.css?v=3">
 </head>
 <body>
     <header class="header"></header>
@@ -21,12 +22,13 @@
 
         <div class="tabs" id="prod-tabs">
             <button type="button" class="tab-btn active" data-tab="eventos">Meus Eventos</button>
-            <button type="button" class="tab-btn" data-tab="faturamento">Faturamento (RF3 / RF13)</button>
+            <button type="button" class="tab-btn" data-tab="faturamento">Faturamento</button>
         </div>
 
         <section id="sec-eventos"></section>
 
         <section id="sec-faturamento" class="hidden stack">
+            <p class="muted">O período considera a data da compra. Os totais descontam os reembolsos já processados dessas vendas.</p>
             <form id="form-fat-filtro" class="filter-bar">
                 <div class="field" style="width:150px;">
                     <label for="fat-ini">De</label>
@@ -78,7 +80,7 @@
                             <input type="number" id="ne-cap" min="1" value="200" required>
                         </div>
                         <div class="field">
-                            <label for="ne-data">Data</label>
+                            <label for="ne-data">Data de início</label>
                             <input type="date" id="ne-data" required>
                         </div>
                         <div class="form-grid" style="gap:8px;">
@@ -90,6 +92,23 @@
                                 <label for="ne-fim">Fim</label>
                                 <input type="time" id="ne-fim" value="04:00" required>
                             </div>
+                        </div>
+                    </div>
+
+                    <div class="form-grid">
+                        <div class="field">
+                            <label for="ne-data-fim">Data de término (opcional)</label>
+                            <input type="date" id="ne-data-fim" aria-describedby="ne-periodo-ajuda">
+                            <small id="ne-periodo-ajuda" class="muted">Se terminar de madrugada, deixe vazio para usar o dia seguinte.</small>
+                        </div>
+                        <div class="field">
+                            <label for="ne-fuso">Fuso horário do evento</label>
+                            <select id="ne-fuso">
+                                <option value="America/Sao_Paulo">Brasília / São Paulo</option>
+                                <option value="America/Manaus">Manaus</option>
+                                <option value="America/Rio_Branco">Rio Branco</option>
+                                <option value="America/Noronha">Fernando de Noronha</option>
+                            </select>
                         </div>
                     </div>
 
@@ -186,7 +205,7 @@
         </div>
     </div>
 
-    <script src="scripts/shared.js"></script>
-    <script src="scripts/produtor.js"></script>
+    <script src="scripts/shared.js?v=3"></script>
+    <script src="scripts/produtor.js?v=3"></script>
 </body>
 </html>
