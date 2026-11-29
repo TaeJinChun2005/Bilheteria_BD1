@@ -26,12 +26,16 @@ class DatabaseManager:
         schema = os.getenv("DB_SCHEMA", "ingressos")
         if not re.fullmatch(r"[a-z_][a-z0-9_]*", schema):
             raise ValueError("DB_SCHEMA inválido.")
-        self.conn = psycopg2.connect(
-            **DB_CONFIG,
-            connect_timeout=5,
-            options=f"-c search_path={schema},public -c client_encoding=utf8 -c timezone=America/Sao_Paulo",
-        )
-        self.cursor = self.conn.cursor(cursor_factory=RealDictCursor)
+        self.conn = psycopg2.connect(**DB_CONFIG, connect_timeout=15)
+        try:
+            self.conn.set_client_encoding("UTF8")
+            self.cursor = self.conn.cursor(cursor_factory=RealDictCursor)
+            self.cursor.execute(
+                f"SET search_path TO {schema}, public; SET timezone TO 'America/Sao_Paulo'"
+            )
+        except Exception:
+            self.conn.close()
+            raise
 
     # --- consultas -------------------------------------------------------
     def fetch_all(self, sql: str, params=None) -> list[dict]:
