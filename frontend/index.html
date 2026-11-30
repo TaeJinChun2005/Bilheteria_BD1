@@ -4,9 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Eventos BD1 — Entrar</title>
-    <link rel="stylesheet" href="styles/global.css">
+    <script src="scripts/tema.js?v=3"></script>
+    <link rel="stylesheet" href="styles/global.css?v=3">
 </head>
 <body>
+    <div class="auth-theme"><button type="button" class="btn btn-sm btn-secondary theme-toggle" data-alternar-tema aria-label="Modo escuro" aria-pressed="false">☾ Tema escuro</button></div>
     <main class="auth-wrap">
         <div class="auth-brand">
             <div style="display:inline-flex;align-items:center;gap:8px;">
@@ -64,33 +66,12 @@
                         <input type="email" id="cad-email" required>
                     </div>
                     <div class="field span-2">
-                        <label for="cad-senha">Senha (mínimo 4 caracteres)</label>
-                        <input type="password" id="cad-senha" minlength="4" required>
+                        <label for="cad-senha">Senha (mínimo 8 caracteres)</label>
+                        <input type="password" id="cad-senha" minlength="8" required>
                     </div>
                 </div>
 
-                <div class="field">
-                    <label>Perfis de acesso</label>
-                    <div class="row-actions">
-                        <label class="checkbox-inline"><input type="checkbox" id="perf-cliente" checked> Cliente</label>
-                        <label class="checkbox-inline"><input type="checkbox" id="perf-produtor"> Produtor</label>
-                        <label class="checkbox-inline"><input type="checkbox" id="perf-equipe"> Equipe / Voluntário</label>
-                    </div>
-                </div>
-
-                <div class="field hidden" id="wrap-produtora">
-                    <label for="cad-produtora">Nome da produtora</label>
-                    <input type="text" id="cad-produtora" placeholder="Ex: Pulso Eventos">
-                </div>
-
-                <div class="field hidden" id="wrap-vinculo">
-                    <label for="cad-vinculo">Vínculo da equipe</label>
-                    <select id="cad-vinculo">
-                        <option value="Funcionário">Funcionário</option>
-                        <option value="Voluntário">Voluntário</option>
-                        <option value="Promotor">Promotor</option>
-                    </select>
-                </div>
+                <p class="muted">A nova conta terá acesso de cliente. Os perfis de produtor e equipe são concedidos pelo responsável pela plataforma.</p>
 
                 <button type="submit" class="btn btn-primary btn-block">Criar conta e entrar</button>
             </form>
@@ -102,7 +83,7 @@
     </main>
 
     <div id="toast-container"></div>
-    <script src="scripts/shared.js"></script>
-    <script src="scripts/login.js"></script>
+    <script src="scripts/shared.js?v=3"></script>
+    <script src="scripts/login.js?v=3"></script>
 </body>
 </html>

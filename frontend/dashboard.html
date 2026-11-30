@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eventos BD1 — Visão geral</title>
+    <script src="scripts/tema.js?v=3"></script>
+    <link rel="stylesheet" href="styles/global.css?v=3">
+</head>
+<body>
+    <header class="header"></header>
+    <main class="container dashboard">
+        <div class="page-header dashboard-intro">
+            <div>
+                <p class="eyebrow">Seu painel</p>
+                <h1 class="page-title" id="dashboard-titulo">Visão geral</h1>
+                <p class="page-subtitle" id="dashboard-descricao">Os números que ajudam a acompanhar seus eventos.</p>
+            </div>
+            <a class="btn btn-primary hidden" id="dashboard-atalho" href="eventos.html">Explorar eventos →</a>
+        </div>
+
+        <div class="tabs hidden" id="dashboard-perfis" aria-label="Perfil do painel"></div>
+
+        <form class="filter-bar" id="dashboard-filtro">
+            <div class="field">
+                <label for="dashboard-inicio">De</label>
+                <input type="date" id="dashboard-inicio" required>
+            </div>
+            <div class="field">
+                <label for="dashboard-fim">Até</label>
+                <input type="date" id="dashboard-fim" required>
+            </div>
+            <button class="btn btn-primary" type="submit">Aplicar período</button>
+            <button class="btn btn-secondary" type="button" id="dashboard-semestre">Últimos 6 meses</button>
+            <span class="filter-hint muted">Período máximo de 2 anos</span>
+        </form>
+
+        <p id="dashboard-status" class="muted dashboard-status" role="status">Carregando seu painel…</p>
+        <div id="dashboard-conteudo" aria-busy="true"></div>
+    </main>
+    <div id="toast-container" aria-live="polite"></div>
+    <script src="scripts/shared.js?v=3"></script>
+    <script src="scripts/graficos.js?v=3"></script>
+    <script src="scripts/dashboard.js?v=3"></script>
+</body>
+</html>

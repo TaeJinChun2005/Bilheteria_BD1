@@ -15,10 +15,12 @@ def listar_eventos():
     preco_min = decimal(request.args.get("preco_min"), "preco_min", minimo=0, obrigatorio=False)
     preco_max = decimal(request.args.get("preco_max"), "preco_max", minimo=0, obrigatorio=False)
     incluir_encerrados = request.args.get("incluir_encerrados") in ("1", "true", "sim")
+    em_andamento = request.args.get("em_andamento") in ("1", "true", "sim")
 
     eventos = eventosDB().buscar(
         titulo=titulo, categoria=categoria, data_ini=data_ini, data_fim=data_fim,
         preco_min=preco_min, preco_max=preco_max, incluir_encerrados=incluir_encerrados,
+        em_andamento=em_andamento,
     )
     return jsonify(eventos), 200
 

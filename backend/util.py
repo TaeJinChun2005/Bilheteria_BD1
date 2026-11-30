@@ -1,4 +1,5 @@
 """Utilitários compartilhados pelas rotas: sessão, perfis, erros e períodos."""
+
 from datetime import date, datetime
 from decimal import Decimal
 from functools import wraps
@@ -23,7 +24,11 @@ class ErroNegocio(Exception):
 
 
 def usuario_logado():
-    return {"cpf": session.get("cpf"), "nome": session.get("nome"), "perfis": session.get("perfis", [])}
+    return {
+        "cpf": session.get("cpf"),
+        "nome": session.get("nome"),
+        "perfis": session.get("perfis", []),
+    }
 
 
 def requer_perfil(*perfis):
@@ -34,7 +39,14 @@ def requer_perfil(*perfis):
         def wrapper(*args, **kwargs):
             if not session.get("cpf"):
                 return jsonify({"erro": "Faça login para continuar."}), 401
-            if perfis and not set(perfis) & set(session.get("perfis", [])):
+            from servicos.authDB import authDB
+
+            usuario = authDB().get_usuario(session["cpf"])
+            if not usuario:
+                session.clear()
+                return jsonify({"erro": "Faça login para continuar."}), 401
+            session["perfis"] = usuario["perfis"]
+            if perfis and not set(perfis) & set(usuario["perfis"]):
                 return jsonify({"erro": "Seu perfil não tem permissão para esta ação."}), 403
             return fn(*args, **kwargs)
 
@@ -44,14 +56,17 @@ def requer_perfil(*perfis):
 
 
 def corpo():
-    return request.get_json(silent=True) or {}
+    dados = request.get_json(silent=True)
+    if not isinstance(dados, dict):
+        raise ErroNegocio("Envie um objeto JSON válido.")
+    return dados
 
 
 def parse_data(valor, campo="data"):
     if not valor:
         return None
     try:
-        return datetime.strptime(str(valor)[:10], "%Y-%m-%d").date()
+        return date.fromisoformat(str(valor))
     except ValueError:
         raise ErroNegocio(f"Data inválida em '{campo}'. Use o formato AAAA-MM-DD.")
 
@@ -71,8 +86,10 @@ def inteiro(valor, campo, minimo=None, maximo=None, obrigatorio=True):
             raise ErroNegocio(f"Campo '{campo}' é obrigatório.")
         return None
     try:
+        if isinstance(valor, bool) or str(valor).strip() != str(int(valor)):
+            raise ValueError
         n = int(valor)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         raise ErroNegocio(f"Campo '{campo}' deve ser um número inteiro.")
     if minimo is not None and n < minimo:
         raise ErroNegocio(f"Campo '{campo}' deve ser no mínimo {minimo}.")
@@ -88,6 +105,8 @@ def decimal(valor, campo, minimo=None, maximo=None, obrigatorio=True):
         return None
     try:
         n = Decimal(str(valor).replace(",", "."))
+        if not n.is_finite():
+            raise ValueError
     except Exception:
         raise ErroNegocio(f"Campo '{campo}' deve ser numérico.")
     if minimo is not None and n < minimo:

@@ -4,7 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Eventos BD1 — Portaria & Escala</title>
-    <link rel="stylesheet" href="styles/global.css">
+    <script src="scripts/tema.js?v=3"></script>
+    <link rel="stylesheet" href="styles/global.css?v=3">
 </head>
 <body>
     <header class="header"></header>
@@ -20,11 +21,12 @@
 
         <section class="card stack">
             <h2 style="font-size:16px;">Validar Ingresso na Entrada</h2>
+            <p class="muted">A lista mostra suas escalas em eventos que já começaram e ainda não terminaram. Para atualizar os horários, recarregue a página.</p>
             <form id="form-validar" class="filter-bar" style="padding:0;border:none;margin-bottom:0;">
                 <div class="field grow">
-                    <label for="v-evento">Evento (opcional)</label>
-                    <select id="v-evento">
-                        <option value="">Qualquer evento ativo</option>
+                    <label for="v-evento">Evento em que você está escalado</label>
+                    <select id="v-evento" required>
+                        <option value="">Selecione um evento</option>
                     </select>
                 </div>
                 <div class="field" style="width:220px;">
@@ -33,7 +35,7 @@
                 </div>
                 <button type="submit" class="btn btn-primary">Validar entrada</button>
             </form>
-            <div id="v-resultado"></div>
+            <div id="v-resultado" aria-live="polite"></div>
         </section>
 
         <section class="stack" style="gap:8px;">
@@ -47,7 +49,7 @@
         </section>
     </main>
 
-    <script src="scripts/shared.js"></script>
-    <script src="scripts/portaria.js"></script>
+    <script src="scripts/shared.js?v=3"></script>
+    <script src="scripts/portaria.js?v=3"></script>
 </body>
 </html>
